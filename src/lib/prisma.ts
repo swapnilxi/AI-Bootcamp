@@ -12,6 +12,8 @@ if (process.env.VERCEL) {
     if (fs.existsSync(source)) fs.copyFileSync(source, target);
   }
   process.env.DATABASE_URL = `file:${target}`;
+} else if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = "file:./dev.db";
 }
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };

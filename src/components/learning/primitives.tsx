@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { AppleIcon, MicrosoftIcon } from "@/components/ui/CompanyIcons";
 
 /**
  * Small presentational pieces shared by every learning surface — paths,
@@ -34,6 +35,35 @@ export function DifficultyPill({ level, className = "" }: { level: string; class
       } ${className}`}
     >
       {DIFFICULTY_LABEL[level] ?? level}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Company badge / pill                                               */
+/* ------------------------------------------------------------------ */
+export function CompanyPill({
+  company,
+  className = "",
+}: {
+  company: "Microsoft" | "Apple" | string;
+  className?: string;
+}) {
+  const isApple = company.toLowerCase().includes("apple");
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-semibold tracking-wide ${
+        isApple
+          ? "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-200 shadow-[0_0_12px_-4px_rgba(56,189,248,0.35)]"
+          : "border-blue-500/35 bg-blue-500/10 text-blue-700 dark:text-blue-200 shadow-[0_0_12px_-4px_rgba(59,130,246,0.35)]"
+      } ${className}`}
+    >
+      {isApple ? (
+        <AppleIcon className="w-3 h-3 text-sky-600 dark:text-sky-300" />
+      ) : (
+        <MicrosoftIcon className="w-3 h-3 text-blue-600 dark:text-blue-300" />
+      )}
+      <span>{company}</span>
     </span>
   );
 }

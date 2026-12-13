@@ -621,6 +621,7 @@ model Project {
   slug             String        @unique
   title            String
   summary          String
+  company          String?
   difficulty       Difficulty    @default(BEGINNER)
   problemStatement String
   businessContext  String

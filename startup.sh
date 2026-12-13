@@ -67,12 +67,27 @@ echo ""
 echo "✨  AI Bootcamp – Starting Dev Environment"
 echo "────────────────────────────────────────────"
 
-# 1. Install dependencies only if missing or if forced
+# Ensure .env exists
+if [ ! -f ".env" ]; then
+  if [ -f ".env.example" ]; then
+    echo "📋  Creating .env from .env.example…"
+    cp .env.example .env
+  elif [ -f "env.example" ]; then
+    echo "📋  Creating .env from env.example…"
+    cp env.example .env
+  else
+    echo "DATABASE_URL=\"file:./dev.db\"" > .env
+  fi
+fi
+
+export DATABASE_URL="${DATABASE_URL:-file:./dev.db}"
+
+# 1. Install dependencies only if missing, forced, or package.json changed
 if [ "$FORCE_INSTALL" = "yes" ]; then
   echo "📦  Forcing dependency installation…"
   npm install
-elif [ ! -d "node_modules" ]; then
-  echo "📦  node_modules not found. Installing dependencies…"
+elif [ ! -d "node_modules" ] || [ "package.json" -nt "node_modules" ]; then
+  echo "📦  Installing dependencies…"
   npm install
 elif ! npm ls --depth=0 >/dev/null 2>&1; then
   echo "📦  Missing packages detected. Installing dependencies…"

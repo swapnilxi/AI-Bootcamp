@@ -59,6 +59,8 @@ Thumbs.db
 prisma/*.db-journal
 .vercel
 .env*
+!.env.example
+!env.example
 
 # Local database backups taken before a destructive reseed
 prisma/*.db.backup-*

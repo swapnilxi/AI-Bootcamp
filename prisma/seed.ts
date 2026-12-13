@@ -21,6 +21,7 @@ import {
   BOOTCAMP,
   MENTOR_OFFERINGS,
 } from "../src/content/curriculum";
+import { COMPANY_SIMULATIONS } from "../src/data/companySimulations";
 
 const prisma = new PrismaClient();
 
@@ -52,11 +53,32 @@ async function seedAccounts() {
       email: "swapnil@aibootcamp.dev",
       name: "Swapnil Gupta",
       role: "SUPER_ADMIN" as const,
+      password: "",
       avatarUrl: "/instructors/swapnil-gupta.svg",
       bio: "Lead Agent Systems Engineer. Specializes in Autonomous AI Agents, Multi-Agent Coordination, and Tool-Calling Workflows.",
       specialties: "Autonomous AI Agents, Multi-Agent Systems, Tool Design, Memory",
       aiGreeting: "Bring me your multi-agent architecture or workflow challenges and we'll engineer rock-solid execution loops.",
       aiSampleQuestions: "How to manage state in multi-agent loops?|Which framework for autonomous workflows?|How to prevent agent deadlocks?",
+    },
+    {
+      email: "swapnilgupta.xi@gmail.com",
+      name: "Swapnil Gupta",
+      role: "INSTRUCTOR" as const,
+      password: "",
+      bio: "Lead Agent Systems Engineer. Specializes in Autonomous AI Agents, Multi-Agent Coordination, and Tool-Calling Workflows.",
+      specialties: "Autonomous AI Agents, Multi-Agent Systems, Tool Design, Production AI",
+      aiGreeting: "Bring me your multi-agent architecture or workflow challenges and we'll engineer rock-solid execution loops.",
+      aiSampleQuestions: "How to manage state in multi-agent loops?|Which framework for autonomous workflows?|How to prevent agent deadlocks?",
+    },
+    {
+      email: "instructor@aibootcamp.dev",
+      name: "AI Bootcamp Instructor",
+      role: "INSTRUCTOR" as const,
+      password: "",
+      bio: "Senior AI Instructor & Mentor. Specializes in LLMs, RAG, AI Agents, and Full-Stack AI Engineering.",
+      specialties: "LLMs, RAG, AI Agents, Full-Stack AI Engineering",
+      aiGreeting: "Ask me anything about LLM pipelines, autonomous agents, or building real-world AI applications.",
+      aiSampleQuestions: "How do I build a production RAG pipeline?|How to evaluate multi-agent loops?|What tech stack should I choose?",
     },
     {
       email: "shresth@aibootcamp.dev",
@@ -402,7 +424,48 @@ async function seedProjects(pathIds: Map<string, string>) {
     });
     bySlug.set(p.slug, project.id);
   }
-  console.log(`  ${bySlug.size} projects`);
+
+  for (const [i, sim] of COMPANY_SIMULATIONS.entries()) {
+    const project = await prisma.project.upsert({
+      where: { slug: sim.slug },
+      update: {
+        title: sim.title,
+        summary: sim.summary,
+        company: sim.company,
+        difficulty: sim.difficulty,
+        problemStatement: sim.problemStatement,
+        businessContext: sim.businessContext,
+        architecture: sim.architecture,
+        requirements: sim.requirements,
+        techStack: sim.techStack,
+        tasks: sim.tasks as any,
+        estimatedHours: sim.estimatedHours,
+        isCapstone: false,
+        order: 100 + i,
+        status: "PUBLISHED",
+      },
+      create: {
+        id: sim.id,
+        slug: sim.slug,
+        title: sim.title,
+        summary: sim.summary,
+        company: sim.company,
+        difficulty: sim.difficulty,
+        problemStatement: sim.problemStatement,
+        businessContext: sim.businessContext,
+        architecture: sim.architecture,
+        requirements: sim.requirements,
+        techStack: sim.techStack,
+        tasks: sim.tasks as any,
+        estimatedHours: sim.estimatedHours,
+        isCapstone: false,
+        order: 100 + i,
+        status: "PUBLISHED",
+      },
+    });
+    bySlug.set(sim.slug, project.id);
+  }
+  console.log(`  ${bySlug.size} projects (including company simulations)`);
   return bySlug;
 }
 

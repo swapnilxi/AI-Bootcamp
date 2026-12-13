@@ -49,6 +49,22 @@ AI-Bootcamp/
 
 ---
 
+## 🎨 UI & Design System Architecture
+
+For a detailed specification that AI assistants (such as Antigravity) use for generating interface code, refer to [**`AGENTS.md`**](file:///Users/abundant-swapnil/Documents/Coding/AI-Bootcamp/AGENTS.md).
+
+### Design Philosophy
+- **Warm Obsidian Ground**: `#0C0B0A` base background with elevated cards at `#141210` and `#181614`.
+- **Pure Tailwind Orange Accent**: `#F97316` for ambient glows, active states, and focal points.
+- **Ivory & Cream Content**: `#FAF6F0` headings and copy; `#D8CBB4` for secondary text (never cool neutral gray).
+- **The Rim Border & Glint Architecture**: Cards and modal dialogs utilize multi-stop radial corner glow (`.card-premium`, `.editorial-card`), masked traveling glints, and double hairlines.
+- **Strict Icon Standards (No Emojis)**: UI buttons, pills, badges, and modal dialogs strictly use clean monochrome SVG emblems or Lucide icons (`FolderGit2`, `Compass`, `Terminal`, `Cpu`, `Layers`, `Plus`, `X`, `ChevronDown`, `CheckCircle2`, `Sparkles`). Silly emojis are strictly banned from UI controls.
+- **Buttons**:
+  - **Primary**: Solid ivory/cream pill (`bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)]`) with dark `#0C0B0A` text and subtle orange rim glow.
+  - **Secondary / Outline**: Translucent fill with hairline cream/orange borders (`border-cream/20`).
+
+---
+
 ##  Key Features
 
 ### Part 1: Landing Page (`public/landing.html`)

@@ -198,7 +198,7 @@ export function NotificationBell() {
                 {push !== "unsupported" && push !== "unconfigured" && (
                   <div className="text-center">
                     {push === "denied" ? (
-                      <p className="text-[11px] text-cream/40">Browser alerts are blocked — allow them in your browser's site settings.</p>
+                      <p className="text-[11px] text-cream/40">Browser alerts are blocked — allow them in your browser&apos;s site settings.</p>
                     ) : (
                       <button
                         type="button"

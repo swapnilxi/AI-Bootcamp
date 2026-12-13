@@ -180,7 +180,7 @@ function LoginForm() {
             variant="primary"
             size="lg"
             disabled={loading}
-            className="w-full"
+            className="w-full !py-3 !rounded-xl text-[#0C0B0A] font-bold tracking-wide"
           >
             {loading
               ? "Authenticating..."

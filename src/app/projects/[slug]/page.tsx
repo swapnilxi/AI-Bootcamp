@@ -1,16 +1,16 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getServerSession } from "next-auth/next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isInstructorRole } from "@/lib/roles";
-import { Sparkles } from "lucide-react";
-import { PageHeader, DifficultyPill, MetaPill } from "@/components/learning/primitives";
+import { PageHeader, DifficultyPill, MetaPill, CompanyPill } from "@/components/learning/primitives";
 import { ModuleStepper, ModulePager } from "./ModuleStepper";
-import { PROJECT_MODULES, moduleHref } from "./modules";
+import { STAGES, PROJECT_MODULES, moduleHref, type Task } from "./modules";
 import { AddModuleButton } from "@/components/projects/AddModuleButton";
 import { CustomModulesGrid } from "@/components/projects/CustomModulesGrid";
+import { SimulationDetailControl } from "@/components/learning/SimulationDetailControl";
 
 export const revalidate = 3600;
 
@@ -40,6 +40,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     select: { id: true, slug: true, title: true, description: true },
   });
 
+  const tasks = project.tasks as unknown as Task[];
+  const requirements = project.requirements as string[];
+  const techStack = project.techStack as string[];
+  const isSimulation = !!project.company;
+
   return (
     <div className="mx-auto max-w-5xl space-y-12 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       {/* Top back navigation */}
@@ -64,14 +69,26 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <PageHeader
-        eyebrow={project.isCapstone ? "Capstone project" : "Project"}
+        eyebrow={
+          isSimulation
+            ? `Company Simulation · ${project.company}`
+            : project.isCapstone
+            ? "Capstone project"
+            : "Project"
+        }
         title={project.title}
         lede={project.summary}
       />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {project.company && <CompanyPill company={project.company} />}
         <DifficultyPill level={project.difficulty} />
         <MetaPill>{project.estimatedHours} hours</MetaPill>
+        {isSimulation && (
+          <MetaPill className="!border-orange/30 !bg-orange/10 !text-orange">
+            Company Simulation
+          </MetaPill>
+        )}
         {project.path && (
           <Link href={`/paths/${project.path.slug}`}>
             <MetaPill className="hover:border-gold/40 hover:text-gold transition-colors">
@@ -80,6 +97,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </Link>
         )}
       </div>
+
+      {/* If this is a Company Simulation project, render interactive company picker and task state */}
+      {isSimulation && <SimulationDetailControl projectSlug={slug} />}
 
       <ModuleStepper projectSlug={slug} activeSlug="" customModules={customModules} />
 
@@ -107,41 +127,88 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   idx === 0 ? "border-gold/30" : ""
                 }`}
               >
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-gold">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
                   Module {idx + 1}
                 </span>
-                <p className="text-sm font-semibold text-text">{module.title}</p>
-                <p className="text-xs leading-relaxed text-text-muted">{module.description}</p>
+                <p className="font-serif text-lg text-text">{module.title}</p>
+                <p className="text-xs text-text-muted">{module.description}</p>
               </Link>
             </li>
           ))}
-          <CustomModulesGrid
-            projectSlug={slug}
-            initialModules={customModules}
-            isInstructor={isInstructor}
-            startIndex={PROJECT_MODULES.length + 1}
-          />
         </ol>
       </section>
 
-      <section className="card-premium glow-tl space-y-4 rounded-3xl p-7 sm:p-9">
-        <h2 className="font-serif text-2xl text-text">The problem</h2>
-        <p className="text-base leading-relaxed text-text-muted">{project.problemStatement}</p>
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Why it matters</p>
-          <p className="mt-2 text-sm leading-relaxed text-text-muted">{project.businessContext}</p>
+      {/* Custom Modules authored by instructors */}
+      <CustomModulesGrid
+        projectSlug={slug}
+        initialModules={customModules}
+        startIndex={PROJECT_MODULES.length + 1}
+        isInstructor={isInstructor}
+      />
+
+      <section className="space-y-4">
+        <h2 className="font-serif text-2xl text-text">Problem statement</h2>
+        <div className="editorial-card glow-l rounded-3xl p-7 sm:p-9 space-y-4">
+          <p className="text-sm leading-relaxed text-text">{project.problemStatement}</p>
+          <div className="border-t border-black-line pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-2">Business context</h3>
+            <p className="text-sm leading-relaxed text-text-muted">{project.businessContext}</p>
+          </div>
         </div>
       </section>
 
-      <section className="rounded-3xl border border-cream/20 bg-cream/5 p-7 text-center sm:p-9">
-        <h2 className="font-serif text-xl text-text">Stuck on this project?</h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-text-muted">
-          The AI Tutor knows this brief. It will review your architecture, explain an error or give you a
-          progressive hint — without handing you the implementation.
-        </p>
+      <section className="space-y-4">
+        <h2 className="font-serif text-2xl text-text">System architecture</h2>
+        <div className="editorial-card glow-l rounded-3xl p-7 sm:p-9 space-y-4">
+          <p className="text-sm leading-relaxed text-text font-mono text-xs">{project.architecture}</p>
+          <div className="border-t border-black-line pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-2">Tech stack</h3>
+            <div className="flex flex-wrap gap-2">
+              {techStack.map((tech) => (
+                <MetaPill key={tech}>{tech}</MetaPill>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
-      <ModulePager projectSlug={slug} activeSlug="" customModules={customModules} />
+      <section className="space-y-4">
+        <h2 className="font-serif text-2xl text-text">What you will build</h2>
+        <div className="space-y-3">
+          {STAGES.map((stage) => {
+            const stageTasks = tasks.filter((t) => t.stage === stage);
+            if (stageTasks.length === 0) return null;
+            return (
+              <div key={stage} className="editorial-card glow-tl rounded-2xl p-6 space-y-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">{stage}</span>
+                <ul className="space-y-2">
+                  {stageTasks.map((t, idx) => (
+                    <li key={idx} className="text-sm">
+                      <span className="font-medium text-text">{t.title}</span>
+                      <p className="text-xs text-text-muted mt-0.5">{t.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="flex items-center justify-between border-t border-black-line pt-6">
+        <Link
+          href="/projects"
+          className="text-xs font-semibold uppercase tracking-wider text-text-muted hover:text-gold"
+        >
+          ← Back to projects
+        </Link>
+        <Link
+          href={moduleHref(slug, PROJECT_MODULES[0].slug)}
+          className="rounded-full bg-orange px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white shadow-md shadow-orange/20 hover:bg-orange-hover"
+        >
+          Start Module 1 →
+        </Link>
+      </div>
     </div>
   );
 }
