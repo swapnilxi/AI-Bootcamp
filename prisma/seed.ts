@@ -9,8 +9,8 @@
  * Idempotent: every write is an upsert keyed on a natural unique column, so
  * running it twice is safe.
  */
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { prisma } from "../src/lib/prisma";
 import {
   SKILLS,
   PATHS,
@@ -22,8 +22,6 @@ import {
   MENTOR_OFFERINGS,
 } from "../src/content/curriculum";
 import { COMPANY_SIMULATIONS } from "../src/data/companySimulations";
-
-const prisma = new PrismaClient();
 
 /** Everyone in the seed shares this password; it is a development fixture. */
 const DEV_PASSWORD = "";

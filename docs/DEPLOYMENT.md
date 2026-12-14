@@ -19,7 +19,9 @@ When deploying to Vercel, configure the following environment variables in **Pro
 
 | Variable | Description | Example / Recommended Value |
 |---|---|---|
-| `DATABASE_URL` | SQLite file (committed at `prisma/dev.db`) | `file:./dev.db` |
+| `DATABASE_URL` | Local SQLite fallback (`prisma/dev.db`) | `file:./dev.db` |
+| `TURSO_DATABASE_URL` | Turso libSQL URL (auto-set by Vercel Turso integration) | `libsql://ai-bootcamp-db-...turso.io` |
+| `TURSO_AUTH_TOKEN` | Turso auth token (auto-set by Vercel Turso integration) | Provided by Turso / Vercel Marketplace |
 | `NEXTAUTH_URL` | Canonical URL of your deployment | `https://ai-bootcamp-lms-zeta.vercel.app` |
 | `NEXTAUTH_SECRET` | 32+ character random string | Generate with: `openssl rand -base64 32` |
 | `NEXT_PUBLIC_APP_URL`| Canonical frontend URL for links/OG | `https://ai-bootcamp-lms-zeta.vercel.app` |
@@ -32,7 +34,7 @@ When deploying to Vercel, configure the following environment variables in **Pro
 | `INITIAL_SUPER_ADMIN_EMAIL` | *(Optional)* Initial admin email | `superadmin@aibootcamp.dev` |
 | `INITIAL_SUPER_ADMIN_PASSWORD` | *(Optional)* Initial admin pass | Strong production password |
 
-> **SQLite on Vercel:** `prisma/dev.db` is committed and bundled with the functions. Vercel's filesystem is read-only, so on cold start the app copies it to `/tmp`. Reads work fully; writes (bookings, registrations) succeed but are **ephemeral** per serverless instance. For durable production writes, move to a hosted DB (e.g. Turso/Neon).
+> **SQLite & Turso on Vercel:** When `TURSO_DATABASE_URL` (and `TURSO_AUTH_TOKEN`) are configured via the Vercel Turso Marketplace integration (`ai-bootcamp-db`), `src/lib/prisma.ts` connects to Turso over `@prisma/adapter-libsql` for durable, persistent SQLite reads and writes across all serverless instances. Without `TURSO_DATABASE_URL`, the app falls back to copying `prisma/dev.db` to `/tmp` on Vercel (ephemeral) or using `prisma/dev.db` locally.
 
 ---
 
