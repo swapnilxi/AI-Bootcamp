@@ -9,6 +9,7 @@ export const FOOTER_COLUMNS: { title: string; links: FooterLink[]; cta?: FooterL
     title: "Learn",
     links: [
       { href: "/paths", label: "AI Career Paths" },
+      { href: "/certifications", label: "AI Certifications" },
       { href: "/courses", label: "All Courses" },
       { href: "/labs", label: "AI Labs" },
       { href: "/practice", label: "AI Practice" },

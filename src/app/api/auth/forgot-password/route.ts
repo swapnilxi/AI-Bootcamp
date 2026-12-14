@@ -3,12 +3,16 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { forgotPasswordSchema } from "@/lib/validations/auth";
 import { appUrl } from "@/features/booking/server/access";
-import { sendEmail } from "@/lib/notify/channels";
+import { isEmailConfigured, sendEmail } from "@/lib/notify/channels";
 import { renderEmailHtml } from "@/lib/notify/templates";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   try {
+    if (process.env.NODE_ENV === "production" && !isEmailConfigured()) {
+      return NextResponse.json({ error: "Password recovery is temporarily unavailable." }, { status: 503 });
+    }
+
     const ip = getClientIp(req);
     const limiter = await rateLimit(`forgot-password:${ip}`, {
       limit: 3,
@@ -37,12 +41,10 @@ export async function POST(req: Request) {
       where: { email },
     });
 
-    // To prevent email enumeration attacks, always respond with success
-    if (!user) {
-      return NextResponse.json({
-        message: "If an account with that email exists, password reset instructions have been generated.",
-      });
-    }
+    const response = () => NextResponse.json({
+      message: "If this email is registered for password sign-in, you’ll receive a reset link.",
+    });
+    if (!user?.password) return response();
 
     const resetToken = crypto.randomBytes(32).toString("hex");
     const resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        resetToken,
+        resetToken: `sha256:${crypto.createHash("sha256").update(resetToken).digest("hex")}`,
         resetTokenExpires,
       },
     });
@@ -70,11 +72,7 @@ export async function POST(req: Request) {
     );
     if (sent.status === "FAILED") console.error("Password reset email failed:", sent.error);
 
-    return NextResponse.json({
-      message: "If an account with that email exists, password reset instructions have been generated.",
-      // Return resetToken in non-production for easy demo/testing flow
-      demoResetToken: process.env.NODE_ENV !== "production" ? resetToken : undefined,
-    });
+    return response();
   } catch (error) {
     console.error("Forgot password error:", error);
     return NextResponse.json(

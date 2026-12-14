@@ -12,7 +12,7 @@ export function DesktopNav({ pathname }: { pathname: string }) {
   const [hovered, setHovered] = useState<string | null>(null);
 
   return (
-    <nav aria-label="Primary" className="hidden lg:flex items-center" onMouseLeave={() => setHovered(null)}>
+    <nav aria-label="Primary" className="hidden xl:flex items-center" onMouseLeave={() => setHovered(null)}>
       {NAV_LINKS.map((link) => {
         const active = isActivePath(pathname, link.href);
         return (
@@ -23,7 +23,7 @@ export function DesktopNav({ pathname }: { pathname: string }) {
             onFocus={() => setHovered(link.href)}
             aria-current={active ? "page" : undefined}
             className={`relative inline-flex items-center whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-[13.5px] tracking-wide rounded-full transition-colors duration-300 ${
-              active ? "text-gold" : "text-text-muted hover:text-text"
+              active ? "text-orange-700 dark:text-gold" : "text-text-muted hover:text-text"
             }`}
           >
             {hovered === link.href && (

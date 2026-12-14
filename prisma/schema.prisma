@@ -126,7 +126,9 @@ model User {
   id                String    @id @default(cuid())
   name              String?
   email             String    @unique
-  password          String // bcrypt hash
+  password          String // bcrypt hash, empty for Google-only accounts
+  googleSubject     String?   @unique
+  sessionVersion    Int       @default(0)
   role              Role      @default(USER)
   avatarUrl         String?
   bio               String?

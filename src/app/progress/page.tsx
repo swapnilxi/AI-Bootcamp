@@ -40,7 +40,11 @@ export default async function ProgressPage() {
             <Button href="/login" variant="primary" size="md">
               Sign in
             </Button>
-          ) : undefined
+          ) : (
+            <Button href="/progress/attempts" variant="secondary" size="md">
+              Practice history
+            </Button>
+          )
         }
       />
 

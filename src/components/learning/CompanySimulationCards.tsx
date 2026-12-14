@@ -35,7 +35,7 @@ export function CompanySimulationGrid({
             className={`px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
               selectedCompany === "ALL"
                 ? "bg-orange text-white shadow-md shadow-orange/20"
-                : "border border-line bg-surface/50 text-muted hover:text-ink hover:border-orange/30"
+                : "border border-black-line bg-black-raised/70 text-text-muted hover:text-text hover:border-orange/40 dark:border-white/[0.1] dark:bg-white/[0.02]"
             }`}
           >
             All Companies ({allProjects.length})

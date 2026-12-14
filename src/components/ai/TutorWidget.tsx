@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
+import { MessageCircle, PanelRight, Minimize2, X } from "lucide-react";
 import { RobotHead } from "robot-heads";
 import { ChatThread } from "./ChatThread";
 import { useStreamingChat } from "./useAi";
@@ -86,6 +86,7 @@ const IDLE_STEP_MS = 3500;
 
 export function TutorWidget() {
   const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const pathname = usePathname() || "/";
   const context = readContext(pathname);
@@ -93,6 +94,40 @@ export function TutorWidget() {
     contextKind: context.kind,
     contextPath: pathname,
   });
+
+  // Restore pin preference on mount.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("ai-tutor-pinned") === "1") {
+        setPinned(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const togglePinned = () => {
+    setPinned((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("ai-tutor-pinned", next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // Shrink main document body to 70% width when Tutor is open & pinned to the 30% right sidebar.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (open && pinned) {
+      root.setAttribute("data-tutor-pinned", "true");
+    } else {
+      root.removeAttribute("data-tutor-pinned");
+    }
+    return () => root.removeAttribute("data-tutor-pinned");
+  }, [open, pinned]);
 
   // Flash "happy" for 2 s after a reply finishes streaming.
   const [justFinished, setJustFinished] = useState(false);
@@ -136,7 +171,17 @@ export function TutorWidget() {
   return (
     <>
       {/* ── Floating robot-head trigger (hidden when chat is open) ── */}
-      {!open && (
+      {!open && pathname === "/paths" && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open AI Tutor"
+          className="fixed bottom-4 right-3 z-[60] grid h-11 w-11 place-items-center rounded-full border border-cream/20 bg-black-raised text-cream shadow-lg transition-colors hover:border-orange hover:text-orange focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange"
+        >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
+      {!open && pathname !== "/paths" && (
         <button
           onClick={() => setOpen(true)}
           onMouseEnter={() => setIsHovered(true)}
@@ -200,9 +245,16 @@ export function TutorWidget() {
         </button>
       )}
 
-      {/* ── Chat panel — anchored at bottom, featuring the robot head at the top ── */}
+      {/* ── Chat panel — either floating overlay or 30% pinned right sidebar ── */}
       {open && (
-        <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[60] w-[min(28rem,calc(100vw-2rem))] h-[min(38rem,calc(100vh-5rem))] flex flex-col rounded-3xl border border-white/10 bg-[#111114]/95 backdrop-blur-xl shadow-[0_30px_70px_-20px_rgba(0,0,0,0.9)] overflow-hidden">
+        <aside
+          aria-label="AI Tutor"
+          className={
+            pinned
+              ? "fixed top-0 right-0 bottom-0 z-[60] w-full md:w-[30%] flex flex-col border-l border-white/10 bg-[#111114]/95 backdrop-blur-xl shadow-[-16px_0_48px_-20px_rgba(0,0,0,0.85)] overflow-hidden transition-all duration-200"
+              : "fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[60] w-[min(28rem,calc(100vw-2rem))] h-[min(38rem,calc(100vh-5rem))] flex flex-col rounded-3xl border border-white/10 bg-[#111114]/95 backdrop-blur-xl shadow-[0_30px_70px_-20px_rgba(0,0,0,0.9)] overflow-hidden transition-all duration-200"
+          }
+        >
           <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 border-b border-white/[0.07]">
             <div className="flex items-center gap-2.5 min-w-0">
               {/* Single larger robot head sitting on the top */}
@@ -240,6 +292,19 @@ export function TutorWidget() {
                 </button>
               )}
               <button
+                type="button"
+                onClick={togglePinned}
+                aria-label={pinned ? "Switch to floating overlay" : "Pin to right sidebar"}
+                title={pinned ? "Switch to floating overlay" : "Pin to right sidebar (70/30 split)"}
+                className={`min-h-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                  pinned
+                    ? "text-[#e2762a] bg-[#e2762a]/15 hover:bg-[#e2762a]/25"
+                    : "text-white/50 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                {pinned ? <Minimize2 className="w-4 h-4" /> : <PanelRight className="w-4 h-4" />}
+              </button>
+              <button
                 onClick={() => setOpen(false)}
                 aria-label="Close AI Tutor"
                 className="min-h-0 w-8 h-8 rounded-full flex items-center justify-center text-white/50 hover:text-white transition-colors"
@@ -266,7 +331,7 @@ export function TutorWidget() {
               </p>
             }
           />
-        </div>
+        </aside>
       )}
     </>
   );

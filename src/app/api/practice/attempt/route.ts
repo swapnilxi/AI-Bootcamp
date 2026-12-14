@@ -35,38 +35,41 @@ export async function POST(req: Request) {
   const userId = session?.user?.id;
 
   if (userId) {
-    await prisma.practiceAttempt.create({
-      data: { userId, questionId, answer, isCorrect, confidence, timeSpentSec },
-    });
-
-    if (question.skillId) {
-      const existing = await prisma.userSkill.findUnique({
-        where: { userId_skillId: { userId, skillId: question.skillId } },
+    await prisma.$transaction(async (tx) => {
+      await tx.practiceAttempt.create({
+        data: { userId, questionId, answer, isCorrect, confidence, timeSpentSec },
       });
-      const attempts = (existing?.attempts ?? 0) + 1;
-      const correct = (existing?.correct ?? 0) + (isCorrect ? 1 : 0);
-      const masteryPct = Math.round((correct / attempts) * 100);
+      if (!question.skillId) return;
 
-      await prisma.userSkill.upsert({
-        where: { userId_skillId: { userId, skillId: question.skillId } },
+      const skillId = question.skillId;
+      const where = { userId_skillId: { userId, skillId } };
+      const practicedAt = new Date();
+      const score = isCorrect ? 1 : 0;
+      const { attempts, correct } = await tx.userSkill.upsert({
+        where,
         update: {
-          attempts,
-          correct,
-          masteryPct,
-          lastPracticedAt: new Date(),
-          state: masteryPct >= 80 && attempts >= 3 ? "MASTERED" : "IN_PROGRESS",
+          attempts: { increment: 1 },
+          correct: { increment: score },
+          lastPracticedAt: practicedAt,
         },
         create: {
           userId,
-          skillId: question.skillId,
-          attempts,
-          correct,
+          skillId,
+          attempts: 1,
+          correct: score,
+          lastPracticedAt: practicedAt,
+        },
+        select: { attempts: true, correct: true },
+      });
+      const masteryPct = Math.round((correct / attempts) * 100);
+      await tx.userSkill.update({
+        where,
+        data: {
           masteryPct,
-          lastPracticedAt: new Date(),
-          state: "IN_PROGRESS",
+          state: masteryPct >= 80 && attempts >= 3 ? "MASTERED" : "IN_PROGRESS",
         },
       });
-    }
+    });
   }
 
   return NextResponse.json({

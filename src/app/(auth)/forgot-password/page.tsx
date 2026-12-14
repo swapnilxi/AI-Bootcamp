@@ -2,13 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Sparkles, Mail, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
+import { Sparkles, Mail, AlertCircle, CheckCircle2 } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [demoToken, setDemoToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -16,7 +15,6 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError(null);
     setMessage(null);
-    setDemoToken(null);
 
     try {
       const res = await fetch("/api/auth/forgot-password", {
@@ -31,9 +29,6 @@ export default function ForgotPasswordPage() {
         setError(data.error || "Failed to process request");
       } else {
         setMessage(data.message);
-        if (data.demoResetToken) {
-          setDemoToken(data.demoResetToken);
-        }
       }
     } catch (err) {
       console.error(err);
@@ -50,15 +45,15 @@ export default function ForgotPasswordPage() {
           <div className="inline-flex w-12 h-12 rounded-2xl bg-gold/10 border border-gold/30 items-center justify-center text-gold mb-2 shadow-lg shadow-black/40">
             <Sparkles className="w-6 h-6 animate-pulse" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Recover Access Key
+          <h1 className="font-serif text-3xl font-normal text-cream">
+            Reset your password
           </h1>
           <p className="text-sm text-text-muted">
-            Transmit your email to generate AI reset instructions
+            Enter the email you use to sign in.
           </p>
         </div>
 
-        <div className="p-8 rounded-2xl glass-panel border border-white/10 shadow-2xl space-y-6">
+        <div className="p-8 editorial-card glow-tl rounded-2xl border border-line space-y-6">
           {error && (
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-950/60 border border-red-500/30 text-rose-300 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -70,24 +65,10 @@ export default function ForgotPasswordPage() {
             <div className="p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs space-y-2">
               <div className="flex items-center gap-2 font-medium">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Instructions Generated</span>
+                <span>Check your email</span>
               </div>
               <p>{message}</p>
 
-              {demoToken && (
-                <div className="pt-2 border-t border-emerald-500/20">
-                  <p className="text-[11px] text-emerald-400">Demo Reset Token (Development):</p>
-                  <code className="block p-2 mt-1 rounded bg-cosmic-950 text-[10px] break-all text-cream">
-                    {demoToken}
-                  </code>
-                  <Link
-                    href={`/reset-password?token=${demoToken}`}
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-cream hover:underline"
-                  >
-                    Click to proceed with reset <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              )}
             </div>
           )}
 
@@ -114,7 +95,7 @@ export default function ForgotPasswordPage() {
               disabled={loading}
               className="w-full py-3 rounded-xl bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] hover:brightness-110 text-[#0C0B0A] font-semibold text-sm shadow-lg shadow-black/40 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {loading ? "Transmitting..." : "Send Reset Token"}
+              {loading ? "Sending…" : "Send reset link"}
             </button>
           </form>
 

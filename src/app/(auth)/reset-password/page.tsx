@@ -64,11 +64,11 @@ function ResetPasswordForm() {
         <div className="inline-flex w-12 h-12 rounded-2xl bg-gold/10 border border-gold/30 items-center justify-center text-gold mb-2 shadow-lg shadow-black/40">
           <Sparkles className="w-6 h-6 animate-pulse" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Set New Password
+        <h1 className="font-serif text-3xl font-normal text-cream">
+          Set a new password
         </h1>
         <p className="text-sm text-text-muted">
-          Re-align your authentication key with the cosmos
+          Choose a new password for your AI Bootcamp account.
         </p>
       </div>
 

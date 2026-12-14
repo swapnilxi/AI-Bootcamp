@@ -123,6 +123,7 @@ export default function ProfilePage() {
       if (!res.ok) {
         setErrorMsg(data.error || "Failed to update profile");
       } else {
+        await update?.({});
         setSuccessMsg("Profile updated.");
         setProfile((prev) => (prev ? { ...prev, ...data.user } : null));
       }
@@ -156,7 +157,7 @@ export default function ProfilePage() {
       setProfile((prev) =>
         prev ? { ...prev, role: nextRole, approvalStatus: data.user?.approvalStatus ?? prev.approvalStatus, rejectionReason: null } : null
       );
-      await update?.({ user: { role: nextRole } });
+      await update?.({});
 
       if (newRole === "INSTRUCTOR") {
         setSuccessMsg("Application submitted. Your profile is under verification; the Instructor Studio unlocks once an administrator approves it.");

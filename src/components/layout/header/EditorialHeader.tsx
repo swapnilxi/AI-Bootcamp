@@ -63,7 +63,7 @@ export function EditorialHeader() {
 
   // Close the mobile menu if the viewport grows into the desktop layout
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 1280px)");
     const onChange = (e: MediaQueryListEvent) => e.matches && setMobileOpen(false);
     desktop.addEventListener("change", onChange);
     return () => desktop.removeEventListener("change", onChange);

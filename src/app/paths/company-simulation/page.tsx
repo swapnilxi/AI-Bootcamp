@@ -31,7 +31,7 @@ export default function CompanySimulationPage() {
 
       {/* Company Overview Cards */}
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="relative overflow-hidden rounded-2xl border border-blue-500/30 bg-[linear-gradient(180deg,#181614_0%,#0E0D0C_100%)] p-6 space-y-3 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-blue-500/50 transition-colors">
+        <div className="relative overflow-hidden rounded-2xl border border-blue-500/30 bg-gradient-to-b from-[rgb(var(--card-glass-top-rgb-ch))] to-[rgb(var(--card-glass-bottom-rgb-ch))] p-6 space-y-3 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-blue-500/50 transition-colors">
           <div className="absolute top-0 inset-x-0 h-px bg-[linear-gradient(90deg,transparent_10%,rgba(59,130,246,0.6)_50%,transparent_90%)] pointer-events-none" />
           <div className="flex items-center justify-between">
             <CompanyPill company="Microsoft" />
@@ -43,7 +43,7 @@ export default function CompanySimulationPage() {
           </p>
         </div>
 
-        <div className="relative overflow-hidden rounded-2xl border border-sky-400/30 bg-[linear-gradient(180deg,#181614_0%,#0E0D0C_100%)] p-6 space-y-3 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-sky-400/50 transition-colors">
+        <div className="relative overflow-hidden rounded-2xl border border-sky-400/30 bg-gradient-to-b from-[rgb(var(--card-glass-top-rgb-ch))] to-[rgb(var(--card-glass-bottom-rgb-ch))] p-6 space-y-3 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-sky-400/50 transition-colors">
           <div className="absolute top-0 inset-x-0 h-px bg-[linear-gradient(90deg,transparent_10%,rgba(56,189,248,0.6)_50%,transparent_90%)] pointer-events-none" />
           <div className="flex items-center justify-between">
             <CompanyPill company="Apple" />

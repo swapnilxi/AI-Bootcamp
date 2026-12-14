@@ -1,96 +1,3 @@
-# AI Bootcamp – Todo & Roadmap
-
-> **Migration note (2026-10-08):** this project used to be an astrology platform; it has fully migrated to
-> an AI Engineering School ("Learn AI. Build AI. Ship AI.") — Python, ML, GenAI, RAG, agents, production AI.
-> "Instructors" are now AI engineering faculty/mentors, not healers. The content is clean (verified by a
-> repo-wide grep for `zodiac|horoscope|astrology` → zero matches), but a handful of leftover placeholder
-> strings from the old theme were found and fixed this session (see below). This file has also been swept
-> for stale names: the former "classes" feature is `src/features/courses` in code, `AdminPractitioners` is
-> `AdminMentors.tsx`, and `PractitionerBookingModal` is `MentorBookingModal.tsx` — the items below use the
-> current names.
-
-## 🆕 This session (2026-10-08) — UI polish pass
-Scope was explicitly "UI/Look & Feel + UI Enrichments", styled cream/ivory + orange glow, built on the
-existing design system (`editorial-card`/`card-premium` rim glow, `.text-shimmer`, `.btn-sheen`) rather than
-a new one.
-1. **[DONE]** `Avatar` component (`src/components/ui/Avatar.tsx`): `next/image` + initials fallback, optional orange
-      glow ring. Replaced every raw `<img>` in the app (8 call sites across 7 files, incl. `ClassCard`) —
-      confirmed zero `<img>` tags remain outside `Avatar.tsx` itself
-2. **[DONE]** Shared `Toast` system (`src/components/ui/Toast.tsx`): success/error/info, portal + `aria-live`,
-      styled as an `editorial-card` with a one-time rim glint on arrival. Wired into `Providers.tsx`;
-      replaced every bare `alert()` in the app (`AdminMentors`, `AdminClassesReview`, instructor dashboard,
-      `courses/[id]`) — confirmed zero `alert(` calls remain
-3. **[DONE]** `Skeleton` / `SkeletonCard` / `SkeletonAvatarCard` / `SkeletonStat` / `SkeletonGrid`
-      (`src/components/ui/Skeleton.tsx`) with a cream/orange sweep (respects reduced-motion). Wired into
-      `/instructors` and `/courses` client loading states
-4. **[DONE]** `loading.tsx` + `error.tsx` (`role="alert"`, retry button) for `courses`, `instructors`, `my-bookings`,
-      `book`, `(dashboard)/dashboard`, `profile` — built on shared `RouteFallback.tsx`; none of these six
-      existed before this session
-5. **[DONE]** Shared accessible `Modal` (`src/components/ui/Modal.tsx`): portal, `role="dialog"`/`aria-modal`,
-      Escape, backdrop click, focus trap + restore, scroll lock (pauses Lenis via `useSmoothScroll`,
-      matching `EditorialHeader`'s mobile-menu convention), `inert` on page siblings. Adopted by
-      `PasswordUnlockModal`, `InstructorAiChatModal`, and `MentorBookingModal` — **not yet** by the profile
-      `TemplatePicker`, `MobileMenu`, or the admin `Drawer` (each still hand-rolls its own overlay)
-6. **[DONE]** `EmptyState` primitive gained an `icon` slot; wired real icons into `/labs`, `/projects`, `/paths`,
-      `/bootcamp`'s empty states
-7. **[DONE]** Fixed leftover astrology-era placeholder copy: login subtitle ("birth charts" →
-      "sessions, progress, and courses"), `AccountMenu` label ("Profile & Birth Chart" → "Profile &
-      Settings"), instructor-profile stat ribbon ("Charts & Biofield Scans" / "Sacred Confidentiality" →
-      "Mentoring Sessions" / "Session Confidentiality"), an "Axiom II" card ("Subtle Biofield Priority" →
-      "Failure Modes Before Features"), and the AI Twin's default greeting/sample-chat text (no more
-      "Namaste"/nakshatras/biofield language)
-8. **[DONE]** Verified: `npx tsc --noEmit`, `npx next lint`, and `npm run build` all pass clean; smoke-tested
-      `/`, `/instructors`, `/courses`, `/profile` on an isolated dev port (confirmed skeleton markup in the
-      SSR payload, no 500s)
-9. **[DONE]** **Light-mode bug fix** (reported via screenshot on `/practice` and `/progress`): `.card-premium` and
-      `.card-featured` (`src/styles/cards.css`) had a hardcoded near-black "glass" fill
-      (`rgba(31,29,27,...)`/`rgba(16,15,14,...)`) that never flipped for light mode, so theme-aware dark text
-      sat on a still-dark card → unreadable. Added `--card-glass-top-rgb-ch` / `--card-glass-bottom-rgb-ch`
-      tokens (dark: near-black, light: near-white/cream) to `tokens.css` and pointed both gradients at them.
-      Confirmed in the compiled production CSS that both light and dark values are present and wired in
-10. **[DONE]** **Glow redesign** (reported via screenshot: orange glow wrapping every letter was unwanted):
-      `.text-gold-metal`/`.text-shimmer` (`src/styles/effects.css`) used a 3-layer `0 0 Npx` text-shadow,
-      which is a halo around each glyph. Replaced with a single offset+blur shadow (`0 2px 10px`, soft,
-      one-directional) with a gentler hover bump (`0 2px 14px`) — confirmed in compiled CSS. `.neon-text`
-      (travelling star / accent numerals) was left alone — not what was flagged
-11. **[DONE]** Added **Montserrat** (`next/font/google`, weights 500/600/700, `font-heading` Tailwind token) and
-      applied it to `CatalogueCard`'s title (the card heading shown in the glow screenshot) — scoped to that
-      element rather than swapping the sitewide serif/sans pairing
-12. **[DONE]** **Two more light-mode contrast bugs** (same root cause as the `card-premium`/`card-featured` fix —
-      a hardcoded dark hex fill behind theme-aware text), found by proactively grepping for the pattern
-      after the second report: `AccountMenu`'s dropdown panel (`bg-[#111114]/95`, `border-white/[0.0x]`
-      dividers/hovers) and `MobileMenu`'s full-screen nav (`bg-[#0B0B0D]/[0.97]`, `border-white/[0.06]`).
-      Both now use theme-aware tokens (`bg-black-raised`/`bg-black`, `border-black-line`, `hover:bg-cream/…`)
-      — confirmed compiled correctly in an isolated build. **Not yet swept:** the same hardcoded-dark-hex
-      pattern also appears in `instructors/[id]/page.tsx`, `instructors/page.tsx`, `AdminClassesReview.tsx`,
-      `AdminMentors.tsx`, `admin/shared.tsx`, `InstructorAiChatModal.tsx`, `TutorWidget.tsx`, and
-      `ProfileSectionsEditor.tsx` — some of these may be intentionally dark hero/chat treatments rather than
-      bugs, so each needs a look rather than a blind find-replace
-13. **[DONE]** Cards had no `:active` (press/click) state at all — hover already brightened the rim glow, but
-      clicking (and tapping, where `:hover` doesn't reliably fire) gave no feedback. Added `.editorial-card:active`
-      / `.card-premium:active` with a brighter, faster orange glow pulse
-- **Follow-up pass (2026-10-08, later the same day):** closed 5 more open items (see #105, #108, #114, #118,
-  #121 below for the full evidence) — `AccountMenu` closes on navigation; booking confirmation distinguishes
-  a transient load error from a genuine 404 and offers retry; added `success`/`warning`/`danger`/`info`
-  design tokens and fixed `StatusBadge` (PENDING and CANCELLED had been visually identical); instructor cards
-  are now real stretched links (middle-click/open-in-new-tab work); root font-size is `106.25%` (scales with
-  the visitor's browser preference, same visual size by default) and `color-scheme` is set per theme.
-  Verified via an isolated build (`NEXT_DIST_DIR`), never touching the live dev server on :3006.
-- Not done this pass, left for later: `Input/Select/Textarea/Toggle/Card/Alert/Badge/StatCard` primitives,
-  a `loading` prop on `Button`, scoping the global 44px tap-target rule, `dvh`/`text-base`-on-mobile fixes,
-  splitting the 1255-line `instructors/[id]/page.tsx`, migrating `MobileMenu`/`TemplatePicker`/admin `Drawer`
-  onto the new `Modal`, and the hardcoded-dark-hex sweep across `instructors/[id]`, admin dashboards, and the
-  AI chat/tutor widgets noted in the entry above
-
-## ✅ Completed
-
-14. **[DONE]** Click-to-open mentor profile from cards on /instructors
-15. **[DONE]** AI Twin consultation modal (ReactMarkdown formatting, body scroll lock, isolated scroll — now via shared `Modal`)
-16. **[DONE]** Custom profile sections editor (predefined templates + fully custom)
-17. **[DONE]** Seed profiles for 3 distinct instructors (Maya Okonkwo, Dev Raman, Lena Fischer) end-to-end (courses, bookings, AI Twin, sections)
-18. **[DONE]** Prisma schema: profileSections field on User
-19. **[DONE]** Deployed to Vercel: https://ai-bootcamp.vercel.app
-20. **[DONE]** **Courses & Booking extracted into self-contained features** under `src/features/` (see Architecture below) — the feature folder is named `src/features/courses` (not "classes"); its `README.md` heading was renamed from "Classes feature" to "Courses feature" this session
 
 ## 🧱 Architecture — modular features
 
@@ -128,9 +35,9 @@ Rules that keep them portable:
 26. **[OPEN]** Image upload for instructor avatar — still no upload endpoint anywhere (`avatarUrl` is a plain URL text input on `/profile`). The `Avatar` component built this session (next/image + initials fallback) covers *display*, not upload — this item is about the upload flow itself
 27. **[OPEN]** Gallery section support in ProfileSectionsRenderer (real images) — the zod schema already defines a `"gallery"` item kind with `imageUrl` (`src/lib/validations/profileSections.ts`), but `ProfileSectionsRenderer`'s render switch has no `"gallery"` case, so gallery items are silently dropped today
 28. **[OPEN]** Drag-and-drop reordering for profile sections (react-beautiful-dnd or similar) — still `moveUp`/`moveDown` buttons, no dnd library installed
-29. **[DONE]** ~~Seed more instructor profiles for the demo~~ — 3 distinct instructors seeded (Maya Okonkwo, Dev Raman, Lena Fischer)
-30. **[DONE]** ~~Admin approval workflow UI polish~~ — rejection-reason modal, nudge counter, delivery-channel picker, and now toast feedback instead of `alert()`
-31. **[DONE]** ~~Student / seeker dashboard improvements~~ — `dashboard/user` is a real server-rendered dashboard: enrollments, per-course completion %, stat tiles, learner snapshot
+29. ✅ **[DONE]** ~~Seed more instructor profiles for the demo~~ — 3 distinct instructors seeded (Maya Okonkwo, Dev Raman, Lena Fischer)
+30. ✅ **[DONE]** ~~Admin approval workflow UI polish~~ — rejection-reason modal, nudge counter, delivery-channel picker, and now toast feedback instead of `alert()`
+31. ✅ **[DONE]** ~~Student / seeker dashboard improvements~~ — `dashboard/user` is a real server-rendered dashboard: enrollments, per-course completion %, stat tiles, learner snapshot
 32. **[OPEN]** Email notification templates — booking-lifecycle templates exist with real SMTP/WhatsApp sending (`src/lib/notify/`), but there's no password-reset or welcome/onboarding email template
 
 ## 🔒 Security (from code review, 2026-10-04; re-audited 2026-10-08)
@@ -138,26 +45,26 @@ Rules that keep them portable:
 _Items struck through were fixed on 2026-10-05 alongside the features refactor._
 
 33. **[OPEN]** **Role forgery**: remove `session.user.role` handling from the `trigger === "update"` branch in `src/lib/auth.ts` (any user can self-promote to SUPER_ADMIN) — still present at `src/lib/auth.ts:97-99`, confirmed unfixed
-34. **[DONE]** ~~Booking tokens: removed the hardcoded fallback secret~~ — `features/booking/server/access.ts` now uses `BOOKING_TOKEN_SECRET`, or a domain-separated HMAC of `NEXTAUTH_SECRET`, and throws if neither is set
+34. ✅ **[DONE]** ~~Booking tokens: removed the hardcoded fallback secret~~ — `features/booking/server/access.ts` now uses `BOOKING_TOKEN_SECRET`, or a domain-separated HMAC of `NEXTAUTH_SECRET`, and throws if neither is set
 35. **[OPEN]** Remove the same hardcoded fallback secret from `src/lib/auth.ts` and throw if `NEXTAUTH_SECRET` is unset *(left alone: changing it invalidates live sessions — do it with a deploy window)* — still `secret: process.env.NEXTAUTH_SECRET || ""` at `src/lib/auth.ts:114`
 36. **[OPEN]** Login: validate `callbackUrl` (same-origin paths only) – open redirect in `src/app/(auth)/login/page.tsx` — confirmed: `callbackUrl` from `searchParams` is passed straight to `router.push()` with no same-origin check
 37. **[OPEN]** Login: hide demo credentials (incl. admin password) in production — still rendered unconditionally, no `NODE_ENV` gate
-38. **[DONE]** ~~`/api/classes/[id]/unlock`~~ — now requires a session, runs the full entitlement check, never returns `content` to anonymous callers, no longer leaks materials for non-protected classes, and rate-limits per account+IP
-39. **[DONE]** ~~`/api/classes/[id]/enroll`~~ — gated behind `hasClassEntitlement()`; paid classes return **402** unless the host app registers a resolver (`setPaidEntitlementResolver`)
-40. **[DONE]** ~~Wire a real payment provider~~ — Stripe Checkout + webhook, `Entitlement` table, enforced enrolment policy (see below)
+38. ✅ **[DONE]** ~~`/api/classes/[id]/unlock`~~ — now requires a session, runs the full entitlement check, never returns `content` to anonymous callers, no longer leaks materials for non-protected classes, and rate-limits per account+IP
+39. ✅ **[DONE]** ~~`/api/classes/[id]/enroll`~~ — gated behind `hasClassEntitlement()`; paid classes return **402** unless the host app registers a resolver (`setPaidEntitlementResolver`)
+40. ✅ **[DONE]** ~~Wire a real payment provider~~ — Stripe Checkout + webhook, `Entitlement` table, enforced enrolment policy (see below)
 41. **[OPEN]** **Heads-up:** booking tokens are now derived from a new key, so any guest `?t=` link emailed before 2026-10-05 no longer verifies. Set `BOOKING_TOKEN_SECRET` before launch and treat rotating it as invalidating outstanding links.
-42. **[DONE]** ~~`/api/instructors/[id]/ai-chat`~~ — has `aiPreflight` (rate limit + feature flag), `sanitizeChat`, input validation, 404/403 checks. **Minor gap:** doesn't check the instructor's own `approvalStatus`, so a PENDING/REJECTED instructor's AI twin still answers
+42. ✅ **[DONE]** ~~`/api/instructors/[id]/ai-chat`~~ — has `aiPreflight` (rate limit + feature flag), `sanitizeChat`, input validation, 404/403 checks. **Minor gap:** doesn't check the instructor's own `approvalStatus`, so a PENDING/REJECTED instructor's AI twin still answers
 43. **[OPEN]** `/api/instructors/[id]/ai-persona`: POST requires self-or-admin, but the body (`action`/`sampleChat`/`apply`) is destructured raw with no zod validation, no length cap on `sampleChat`, and no rate limiting at all. **GET also leaks `aiSystemPrompt` to any caller regardless of auth** — only `canEdit` is gated, not the field itself
 44. **[OPEN]** Booking ownership by unverified email → add email verification or match on `userId` only — still `OR: [{ userId }, { clientEmail }]` with no verification layer
-45. **[DONE]** ~~Double-booking race~~ — create and both reschedule paths now re-check the slot inside a `$transaction` via `assertSlotStillFree()` and return 409 `SlotTakenError`
+45. ✅ **[DONE]** ~~Double-booking race~~ — create and both reschedule paths now re-check the slot inside a `$transaction` via `assertSlotStillFree()` and return 409 `SlotTakenError`
 46. **[OPEN]** Add a range-exclusion constraint as a second line of defence (needs Postgres; SQLite can't express it) — still SQLite, no migration started
-47. **[DONE]** ~~Move off per-instance SQLite `/tmp` on Vercel to a hosted DB~~ — provisioned Turso (`ai-bootcamp-db`) on Vercel Marketplace (`ai-bootcamp-lms`), wired `@prisma/adapter-libsql` + `@libsql/client` in `src/lib/prisma.ts` (with `serverExternalPackages` in `next.config.ts`), added `scripts/turso-push.ts`, pushed all 42 tables, and seeded Turso
+47. ✅ **[DONE]** ~~Move off per-instance SQLite `/tmp` on Vercel to a hosted DB~~ — provisioned Turso (`ai-bootcamp-db`) on Vercel Marketplace (`ai-bootcamp-lms`), wired `@prisma/adapter-libsql` + `@libsql/client` in `src/lib/prisma.ts` (with `serverExternalPackages` in `next.config.ts`), added `scripts/turso-push.ts`, pushed all 42 tables, and seeded Turso
 48. **[OPEN]** Strip private fields from public responses — `passwordHash` is genuinely handled (explicit omission + "Never return passwordHash!" comments). **Still leaking:** `rejectionReason`, `approvalNudgesCount`, `lastNudgedAt` unconditionally returned to all callers in `/api/instructors` (only `email` is admin-gated); `aiSystemPrompt` returned to **any caller including unauthenticated** from `/api/instructors/[id]/ai-persona` GET
 49. **[OPEN]** Password reset: **token is stored in plaintext** (`crypto.randomBytes` written directly to `user.resetToken`, no hashing), **never emailed in production** (`demoResetToken` only returned when `NODE_ENV !== "production"` — there is no `sendEmail` call in this route at all, so prod users currently have no way to get a reset link), and successful reset never invalidates other sessions
 50. **[OPEN]** Rate limiter: DB-backed (`RateLimitRecord`) with in-memory fallback now exists — a real improvement. Still: not atomic (read-then-write race between `findUnique`/`upsert`), `getClientIp()` trusts the first `x-forwarded-for` entry with no platform-specific trusted header, and the login limiter is keyed by email only (not email+IP) and counts every attempt, not just failures
-51. **[DONE]** ~~Rejected/pending instructors keep edit rights~~ — `getClassAccess()` now revokes `canManage` unless the instructor's own `approvalStatus` is `APPROVED` (admins exempt)
+51. ✅ **[DONE]** ~~Rejected/pending instructors keep edit rights~~ — `getClassAccess()` now revokes `canManage` unless the instructor's own `approvalStatus` is `APPROVED` (admins exempt)
 52. **[OPEN]** Re-review approved classes/lessons on material edits — editing an **APPROVED** class/lesson leaves it APPROVED with no re-review trigger; only edits from REJECTED reset to PENDING (same gap as "Revision workflow" below)
-53. **[DONE]** ~~Meeting links~~ — `meetingLinkSchema` in `features/booking/schemas/booking.ts` now rejects non-`http(s)` URLs
+53. ✅ **[DONE]** ~~Meeting links~~ — `meetingLinkSchema` in `features/booking/schemas/booking.ts` now rejects non-`http(s)` URLs
 54. **[OPEN]** Same validation for lesson video URLs and profile-section links — profile-section links are done (`safeUrl` blocks `javascript:`/`data:`); lesson video URLs (`schemas/lesson.ts`'s `optionalUrl`) still only use bare `z.string().url()` with no scheme refine, so a `javascript:` URL passes
 55. **[OPEN]** Anonymous booking spam: verification/CAPTCHA, cap pending bookings, expire stale PENDING — only an IP rate limit (5/10min) on create exists today; no CAPTCHA, no per-email pending cap, no stale-PENDING expiry job
 56. **[OPEN]** Remove `prisma/dev.db` from git — still tracked; a stray `prisma/dev.db.backup-*` also sits in the working tree and should be gitignored
@@ -180,13 +87,13 @@ the pattern already used by `setPaidEntitlementResolver`.
 63. **[OPEN]** **Notes & bookmarks** — a generic `Bookmark` model exists (kind/refId/label/href) but it's a saved-item shortcut, not per-lesson private notes or timestamped video bookmarks; no Markdown export
 64. **[OPEN]** **Transcripts & search** — store lesson transcripts; full-text search across a class, deep-linking to the timestamp — `Lesson` has no transcript field
 65. **[OPEN]** **Downloadable materials** — attachments per lesson behind the same access check as `content`, via a `FileStorage` port (S3/R2/local) — no attachments field, no port defined
-66. **[DONE]** ~~Focus management in `PasswordUnlockModal`~~ — now inherited for free from the shared `Modal` (focus trap + restore)
+66. ✅ **[DONE]** ~~Focus management in `PasswordUnlockModal`~~ — now inherited for free from the shared `Modal` (focus trap + restore)
 67. **[OPEN]** **Accessibility pass (remaining)** — captions on lesson video, keyboard-navigable lesson list
 
 ### Monetisation & access
 _Re-audited 2026-10-08: every unchecked item below is confirmed still not implemented — no Stripe keys set_
 _(so `/checkout` 503s), no refund/revocation handling, no cohorts/coupons/seat-limits/gifting of any kind._
-68. **[DONE]** ~~**Payments**~~ — Stripe Checkout (`POST /api/classes/[id]/checkout`) + signed webhook (`POST /api/webhooks/stripe`) writing an `Entitlement` row; `ClassCard` shows "Enroll · $49" and redirects. Only the webhook grants access; replays are idempotent via `providerRef`.
+68. ✅ **[DONE]** ~~**Payments**~~ — Stripe Checkout (`POST /api/classes/[id]/checkout`) + signed webhook (`POST /api/webhooks/stripe`) writing an `Entitlement` row; `ClassCard` shows "Enroll · $49" and redirects. Only the webhook grants access; replays are idempotent via `providerRef`.
 69. **[OPEN]** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` — until then `/checkout` returns 503 and paid classes stay closed
 70. **[OPEN]** End-to-end test with `stripe listen --forward-to localhost:3006/api/webhooks/stripe` and a test card
 71. **[OPEN]** Receipts, tax/VAT, and refund handling (`charge.refunded` -> revoke the entitlement)
@@ -227,7 +134,7 @@ Moving components into `src/features/**` left them outside `tailwind.config.ts`'
 Nine classes were being dropped (~2 KB of CSS). Typecheck, `next build` and HTTP
 status checks all pass with the CSS missing, so nothing caught it automatically.
 
-93. **[DONE]** ~~Add `./src/features/**/*.{js,ts,jsx,tsx,mdx}` to the Tailwind `content` globs~~
+93. ✅ **[DONE]** ~~Add `./src/features/**/*.{js,ts,jsx,tsx,mdx}` to the Tailwind `content` globs~~
 94. **[OPEN]** Any future top-level source directory must be added to those globs too — worth a comment or a lint check
 95. **[OPEN]** Note: editing `tailwind.config.ts` does **not** hot-reload; the dev server must be restarted
 
@@ -263,7 +170,7 @@ it and `.gitignore` already covers `.next-*/`:
 NEXT_DIST_DIR=.next-dev npm run dev -- -p 3006
 ```
 
-96. **[DONE]** ~~`startup.sh` frees the port first and exports `NEXT_DIST_DIR=.next-dev`~~ — covers the path where the IDE runs that script
+96. ✅ **[DONE]** ~~`startup.sh` frees the port first and exports `NEXT_DIST_DIR=.next-dev`~~ — covers the path where the IDE runs that script
 97. **[OPEN]** **Still open:** a server the IDE launches directly (`next dev`, port 3000, default `.next`) has no such guard. Put the check in `npm run dev` itself so it holds however the server is started
 98. **[OPEN]** Never run `next build` against the same build directory a dev server is using (`next build` cleans it)
 99. **[OPEN]** Consider having `npm run dev` itself refuse to start when the port is already held, so the guard doesn't depend on `startup.sh`
@@ -272,49 +179,49 @@ NEXT_DIST_DIR=.next-dev npm run dev -- -p 3006
 101. **[OPEN]** Add try/catch/finally + error/retry UI: instructor dashboard, AdminBookings, AdminClients, AdminAvailability, LessonManager, book page — *courses catalog page done via `useClasses`*. Re-audited: instructor dashboard, AdminBookings, LessonManager and book page all have try/catch now; **`AdminClients.tsx` and `AdminAvailability.tsx` still have none** around their fetches. None of the six has an actual "Retry" button yet (errors render as text only)
 102. **[OPEN]** AbortController / request-id guards for stale responses (admin search, instructor filters, instructor profile, lesson nav, SlotPicker) — *courses catalog done via `useClasses`*. Re-audited: `useEvents`/`useEventRequests`/`useAi` hooks now also have `AbortController`; `AdminClients`, instructor filters/profile, and `SlotPicker` still don't
 103. **[OPEN]** MentorBookingModal (was PractitionerBookingModal): don't overwrite typed fields on session refetch; reset state per mentor; pass `serviceId` instead of using first service — confirmed still unfixed (this file wasn't touched by this session's Modal/Avatar refactor beyond the shell swap)
-104. **[DONE]** ~~Shared accessible `Modal`~~ — built (`src/components/ui/Modal.tsx`: role=dialog, Escape, focus trap/restore, scroll lock, inert siblings) and adopted by booking (`MentorBookingModal`), AI chat (`InstructorAiChatModal`), and password unlock (`PasswordUnlockModal`) this session. **Not yet applied to:** the profile `TemplatePicker` (`ProfileSectionsEditor.tsx`), `MobileMenu`, or the admin `Drawer` (`admin/shared.tsx`) — each still has its own bespoke overlay
-105. **[DONE]** Close AccountMenu on navigation — added a `usePathname` effect that closes the popover on any route change, alongside the existing outside-click/Escape handling
+104. ✅ **[DONE]** ~~Shared accessible `Modal`~~ — built (`src/components/ui/Modal.tsx`: role=dialog, Escape, focus trap/restore, scroll lock, inert siblings) and adopted by booking (`MentorBookingModal`), AI chat (`InstructorAiChatModal`), and password unlock (`PasswordUnlockModal`) this session. **Not yet applied to:** the profile `TemplatePicker` (`ProfileSectionsEditor.tsx`), `MobileMenu`, or the admin `Drawer` (`admin/shared.tsx`) — each still has its own bespoke overlay
+105. ✅ **[DONE]** Close AccountMenu on navigation — added a `usePathname` effect that closes the popover on any route change, alongside the existing outside-click/Escape handling
 106. **[OPEN]** Dashboard hub: handle authenticated session with no role; use `router.replace` — `router.replace` is already used everywhere in `dashboard/page.tsx`, but the "authenticated with no role" case still falls through both branches, leaving the user stuck on the spinner with no fallback
 107. **[OPEN]** InstructorAiChatModal: persist saved persona to parent, abort in-flight requests, clean up timers — even after this session's Modal refactor (which fixed scroll-lock/focus/Escape generically), `handleSaveSettings` still doesn't call back to update the parent's `instructor` object, there's no `AbortController` anywhere in the file, and the two `setTimeout` calls (input focus, post-save notice) still have no cleanup
-108. **[DONE]** Booking confirmation: don't show "not found" on transient refetch error — split into a separate `loadError` state; only an actual 404 response sets `notFound`, everything else (other HTTP errors, thrown fetch exceptions) now shows a "Could not load your booking" card with a working retry button
-109. **[DONE]** ~~Notification logs: record real delivery result instead of hardcoded "SENT"~~ — `src/lib/notify/channels.ts` genuinely calls nodemailer/Twilio and returns `SENT`/`FAILED`/`SKIPPED` with the real result logged to `NotificationLog`; cron reminders only count a send as successful when at least one channel actually reports `SENT`
+108. ✅ **[DONE]** Booking confirmation: don't show "not found" on transient refetch error — split into a separate `loadError` state; only an actual 404 response sets `notFound`, everything else (other HTTP errors, thrown fetch exceptions) now shows a "Could not load your booking" card with a working retry button
+109. ✅ **[DONE]** ~~Notification logs: record real delivery result instead of hardcoded "SENT"~~ — `src/lib/notify/channels.ts` genuinely calls nodemailer/Twilio and returns `SENT`/`FAILED`/`SKIPPED` with the real result logged to `NotificationLog`; cron reminders only count a send as successful when at least one channel actually reports `SENT`
 110. **[OPEN]** Format notification times in the booking timezone (not server locale) — the main client-facing notice path does pass the booking/practice timezone through; **two instructor-facing notify call sites** (`bookings.ts`, `booking-detail.ts`) still call `.toLocaleString()` with no `timeZone` option
 111. **[OPEN]** Fix 9 `useEffect`/`useCallback` missing-dep lint warnings (blog `[slug]`, blog list, course edit, course detail, `AdminMentors`, `InstructorAiChatModal`, `MentorBookingModal` ×2, `SlotPicker`) — re-ran lint 2026-10-08: same 8 files as before (renamed: AdminPractitioners→`AdminMentors`, PractitionerBookingModal→`MentorBookingModal`), still open
 112. **[OPEN]** Booking wizard service cards: make keyboard-accessible (`button`/radio) and add error/empty state — `book/page.tsx` service cards are still plain `onClick` divs with no `role`/`tabIndex`/`onKeyDown`, and no explicit empty-state branch for zero services
 
 ## 🎨 UI / Look & Feel
-113. **[DONE]** ~~Replace raw `<img>` with `next/image` (7 files) + initials fallback; show avatar in ClassCard~~ — done this session: `Avatar` component, 8 call sites across 7 files, confirmed zero `<img>` tags remain
-114. **[DONE]** Design tokens: status (success/warn/danger/info) — added `--success-rgb-ch`/`--warning-rgb-ch`/`--danger-rgb-ch` to `tokens.css` plus `success`/`warning`/`danger`/`info` Tailwind color keys, and fixed `StatusBadge` (`admin/shared.tsx`), which had been reusing identical "cream" styling for both `PENDING` and `CANCELLED` — they're now warning/danger respectively, `CONFIRMED`/`RESCHEDULED` use `success`. **Not done:** an "overlay surface" token, and the gold-light/dark ramp was already in place before this (`--orange`/`--orange-bright`/etc.). Hardcoded hex still appears repeatedly in `instructors/[id]/page.tsx` (17), `instructors/page.tsx` (8), `AdminBookings.tsx` (5), `AdminMentors.tsx` (7), `AdminClassesReview.tsx` (3), `ClassCard.tsx` (2) — untouched
+113. ✅ **[DONE]** ~~Replace raw `<img>` with `next/image` (7 files) + initials fallback; show avatar in ClassCard~~ — done this session: `Avatar` component, 8 call sites across 7 files, confirmed zero `<img>` tags remain
+114. ✅ **[DONE]** Design tokens: status (success/warn/danger/info) — added `--success-rgb-ch`/`--warning-rgb-ch`/`--danger-rgb-ch` to `tokens.css` plus `success`/`warning`/`danger`/`info` Tailwind color keys, and fixed `StatusBadge` (`admin/shared.tsx`), which had been reusing identical "cream" styling for both `PENDING` and `CANCELLED` — they're now warning/danger respectively, `CONFIRMED`/`RESCHEDULED` use `success`. **Not done:** an "overlay surface" token, and the gold-light/dark ramp was already in place before this (`--orange`/`--orange-bright`/etc.). Hardcoded hex still appears repeatedly in `instructors/[id]/page.tsx` (17), `instructors/page.tsx` (8), `AdminBookings.tsx` (5), `AdminMentors.tsx` (7), `AdminClassesReview.tsx` (3), `ClassCard.tsx` (2) — untouched
 115. **[OPEN]** Shared primitives: `Input/Select/Textarea`, `Toggle`, `Card`, `Alert`, `Badge`, `StatCard`; add `loading` prop to `Button`; use `Button` in ClassCard — none of these exist yet (only `Skeleton`, built this session, is done from this list); `Button` has no `loading` prop
-116. **[DONE]** ~~Add `loading.tsx` / `error.tsx` for classes, instructors, my-bookings, book, dashboard, profile; visible `role="alert"` errors~~ — done this session for all six routes, built on shared `RouteFallback.tsx`
-117. **[DONE]** ~~Keyboard focus rings on inputs/toggles~~ — a global `:focus-visible` rule already covers button/a/input/select/textarea (`base.css`)
-118. **[DONE]** Make instructor cards real links — replaced the `<div role="button" tabIndex={0} onClick=...>` with a "stretched link" pattern (an absolutely-positioned `<Link>` behind the card's other content, `z-10` on the nested interactive bits — AI Twin buttons, course links, Book 1:1 — so they stay independently clickable): the card is now a real `<a>` supporting middle-click/cmd-click/open-in-new-tab, without invalidly nesting a `<button>` inside it
+116. ✅ **[DONE]** ~~Add `loading.tsx` / `error.tsx` for classes, instructors, my-bookings, book, dashboard, profile; visible `role="alert"` errors~~ — done this session for all six routes, built on shared `RouteFallback.tsx`
+117. ✅ **[DONE]** ~~Keyboard focus rings on inputs/toggles~~ — a global `:focus-visible` rule already covers button/a/input/select/textarea (`base.css`)
+118. ✅ **[DONE]** Make instructor cards real links — replaced the `<div role="button" tabIndex={0} onClick=...>` with a "stretched link" pattern (an absolutely-positioned `<Link>` behind the card's other content, `z-10` on the nested interactive bits — AI Twin buttons, course links, Book 1:1 — so they stay independently clickable): the card is now a real `<a>` supporting middle-click/cmd-click/open-in-new-tab, without invalidly nesting a `<button>` inside it
 119. **[OPEN]** Performance: static/tiled grain overlay, drop blur-reveal on mobile, reduce `backdrop-blur`, cap WebGL pixel ratio/particles on mobile — `.grain-overlay` still animates unconditionally (only disabled under reduced-motion, not made static/tiled or mobile-gated); `StarfieldBackground` caps devicePixelRatio at 2 globally and scales particle count by viewport area (a reasonable proxy, not an explicit mobile cap); `backdrop-blur` still appears ~69 times with no evidence of reduction
-120. **[DONE]** ~~Reduced-motion safety net + hide cursor glow~~ — `reduced-motion.css` now also disables the new `.skeleton-sweep`; `useCursorGlow` already checks both fine-pointer and reduced-motion; hover-stuck states on touch are handled via `@media (hover: none)` in `cards.css` (equivalent intent to "wrap in `@media (hover:hover)`")
+120. ✅ **[DONE]** ~~Reduced-motion safety net + hide cursor glow~~ — `reduced-motion.css` now also disables the new `.skeleton-sweep`; `useCursorGlow` already checks both fine-pointer and reduced-motion; hover-stuck states on touch are handled via `@media (hover: none)` in `cards.css` (equivalent intent to "wrap in `@media (hover:hover)`")
 121. **[OPEN]** Scope global 44px min-height to buttons/tap targets only; min text size 11–12px; fix placeholder/input-border contrast — `min-height: 44px` still applies to **every** `button, a, input, select, textarea` globally (not scoped; low real-world impact since plain inline `<a>` text isn't affected by `min-height`, but worth scoping properly); `text-[9px]`/`text-[10px]` utilities still appear ~83 times. **Now done, split out of this item:** root font-size is `106.25%` (was a fixed `17px`) so it actually scales with the visitor's own browser font-size preference while keeping the same visual size by default, and `color-scheme: dark` / `color-scheme: light` are set on `html`/`html.light` so native controls (date pickers, scrollbars) match the theme
 122. **[OPEN]** Use `100dvh`, allow CTA wrapping at 320px, `text-base` inputs on mobile (avoid iOS zoom) — no `dvh` usage found anywhere; `Button.tsx` hardcodes `whitespace-nowrap` on every button (actively prevents the wrapping this item asks for); inputs on `book`, `profile`, and `MentorBookingModal` still use `text-sm` (will trigger iOS auto-zoom on focus)
 123. **[OPEN]** Split 1255-line `instructors/[id]/page.tsx` into section components — shrank some from other refactors but still one monolithic file
 
 ## ✨ UI Enrichments
-124. **[DONE]** ~~Skeleton loaders shaped like the real cards (classes, instructors, bookings, dashboards) instead of "Loading…" text~~ — `Skeleton`/`SkeletonCard`/`SkeletonAvatarCard`/`SkeletonStat`/`SkeletonGrid` built this session and wired into `/instructors`, `/courses`, and all six route-level `loading.tsx` files
+124. ✅ **[DONE]** ~~Skeleton loaders shaped like the real cards (classes, instructors, bookings, dashboards) instead of "Loading…" text~~ — `Skeleton`/`SkeletonCard`/`SkeletonAvatarCard`/`SkeletonStat`/`SkeletonGrid` built this session and wired into `/instructors`, `/courses`, and all six route-level `loading.tsx` files
 125. **[OPEN]** Richer empty states: icon/illustration, helper text and a CTA (e.g. "Browse practitioners", "Clear filters") — `EmptyState` gained an `icon` slot this session and `/labs`, `/projects`, `/paths`, `/bootcamp` now use it; `/instructors` ("No mentors in this category") and `/courses` ("No classes match this search" + reset CTA) already had their own icon+CTA treatment. Other catalogue/dashboard empty states not yet audited individually — likely inconsistent rather than universal
-126. **[DONE]** ~~Toast system (success/error/info) to replace `alert()` in the instructor and admin dashboards~~ — `Toast`/`ToastProvider`/`useToast()` built this session, wired into `Providers.tsx`; every bare `alert()` in the app replaced (confirmed via full-repo grep). **Not addressed:** `window.prompt()` (2 call sites in the instructor dashboard, for meeting-link/decline-reason text entry) still needs real text input, which a toast can't provide — that's a separate, smaller follow-up (a small input modal)
+126. ✅ **[DONE]** ~~Toast system (success/error/info) to replace `alert()` in the instructor and admin dashboards~~ — `Toast`/`ToastProvider`/`useToast()` built this session, wired into `Providers.tsx`; every bare `alert()` in the app replaced (confirmed via full-repo grep). **Not addressed:** `window.prompt()` (2 call sites in the instructor dashboard, for meeting-link/decline-reason text entry) still needs real text input, which a toast can't provide — that's a separate, smaller follow-up (a small input modal)
 127. **[OPEN]** Instructor cards: rating/review count, next-available-slot chip, modality tags, and a clear "Book" CTA — no `Review`/`Rating` model exists; the "4.99 / 5" and "17+ Years" stats on the instructor profile are hardcoded placeholder text, not computed. Specialty pills already exist (partial "modality tags"), and a "Book 1:1" CTA already exists — the rating system and slot chip are the real gaps
 128. **[OPEN]** Instructor profile: section jump-nav with scroll-spy, and a real gallery/lightbox — **sticky booking bar on mobile already exists** (`showStickyBar` in `instructors/[id]/page.tsx`, confirmed this session while migrating its avatar) and should be considered done; no jump-nav/scroll-spy or lightbox found
-129. **[DONE]** ~~Booking flow: stepper with progress, summary sidebar, calendar-style date picker with timezone label, and "Add to calendar" (.ics) on confirmation~~ — confirmed all four already exist: a numbered 3-step indicator, a persistent order-summary sidebar, `SlotPicker`'s date grid + timezone selector, and a real downloadable `.ics` file on the confirmation page
+129. ✅ **[DONE]** ~~Booking flow: stepper with progress, summary sidebar, calendar-style date picker with timezone label, and "Add to calendar" (.ics) on confirmation~~ — confirmed all four already exist: a numbered 3-step indicator, a persistent order-summary sidebar, `SlotPicker`'s date grid + timezone selector, and a real downloadable `.ics` file on the confirmation page
 130. **[OPEN]** AI chat: copy/regenerate message actions, safe-area/`100dvh` sizing on mobile — typing indicator and suggested-question chips already exist (confirmed, not listed as open); copy/regenerate not found; modal still uses `max-h-[90vh]`/fixed px heights, no `dvh` or safe-area insets
 131. **[OPEN]** Search, filters and sort on instructors and classes (modality, price, availability), with active-filter chips and URL-synced state — `/courses` search is local-state only (not URL-synced); `/instructors` type tabs hit the API but don't reflect in the URL; no price/availability filters, no sort, no active-filter-chip UI anywhere
 132. **[OPEN]** Dashboard: stat cards with trend indicators, status badges for bookings (pending/confirmed/cancelled), and mobile-friendly tables — `StatusBadge` already covers the status-badge half; no trend-indicator UI found anywhere; only `AdminClients` wraps its table in `overflow-x-auto` today
 133. **[OPEN]** Form UX: inline validation, character counters, password strength meter, and autosave drafts for profile sections — none found; forms still validate on submit only
 134. **[OPEN]** Profile sections editor: drag-and-drop reordering with live preview — still `moveUp`/`moveDown` buttons
 135. **[OPEN]** Image upload for avatars and galleries with crop and preview — no upload endpoint exists at all yet
-136. **[DONE]** ~~Page transitions and micro-interactions (button press, card hover lift, animated tab underline) that respect reduced motion~~ — `template.tsx` does a framer-motion fade/slide on route change; `cards.css` hover-lift and `effects.css` nav underline already existed; reduced-motion respected throughout
-137. **[DONE]** ~~Light/dark or "daylight" theme toggle~~ — `ThemeToggle.tsx` is fully built (sun/moon icon, localStorage persistence, `prefers-color-scheme` default) and wired into `EditorialHeader`; `tokens.css` defines the full light-mode palette it switches to. *(The broader status-color token cleanup it was waiting on is still only partially done — see UI / Look & Feel above.)*
+136. ✅ **[DONE]** ~~Page transitions and micro-interactions (button press, card hover lift, animated tab underline) that respect reduced motion~~ — `template.tsx` does a framer-motion fade/slide on route change; `cards.css` hover-lift and `effects.css` nav underline already existed; reduced-motion respected throughout
+137. ✅ **[DONE]** ~~Light/dark or "daylight" theme toggle~~ — `ThemeToggle.tsx` is fully built (sun/moon icon, localStorage persistence, `prefers-color-scheme` default) and wired into `EditorialHeader`; `tokens.css` defines the full light-mode palette it switches to. *(The broader status-color token cleanup it was waiting on is still only partially done — see UI / Look & Feel above.)*
 138. **[OPEN]** Testimonials/social proof carousel on instructor pages and the home page — a static (non-carousel) testimonials section-type exists in the profile-sections system; nothing on the home page specifically, and nothing is a carousel
-139. **[DONE]** ~~Zodiac-themed accents: sign-based gradient on user profile and horoscope teaser card on the user dashboard~~ — **closed as not applicable**, not built. Confirmed via a repo-wide grep for `zodiac|horoscope|astrology`: zero matches outside this file. Nothing should be built for this post-migration
+139. ✅ **[DONE]** ~~Zodiac-themed accents: sign-based gradient on user profile and horoscope teaser card on the user dashboard~~ — **closed as not applicable**, not built. Confirmed via a repo-wide grep for `zodiac|horoscope|astrology`: zero matches outside this file. Nothing should be built for this post-migration
 140. **[OPEN]** Global command/search palette (Cmd+K) for classes, practitioners and pages — no `cmdk` or command-palette code found anywhere
 141. **[OPEN]** Breadcrumbs and a "back" affordance on deep pages (lessons, class edit, instructor profile) — the instructor profile has a single "← All Instructors" back link, which is not a real multi-level breadcrumb trail; other deep pages not confirmed to have even that much
-142. **[OPEN]** Consistent notification bell with unread count for booking and approval updates — no such component exists; the only `Bell` icon usages found are a "Notify Admin" nudge button and a nudge-count badge, neither is a real notification inbox
+142. ✅ **[DONE]** ~~Consistent notification bell with unread count for booking and approval updates~~ — implemented via `NotificationBell.tsx` in `EditorialHeader`, `/notifications`, and `src/lib/notify/`
 
 
 # AI Bootcamp — Master Feature Checklist (aspirational roadmap)
@@ -322,8 +229,7 @@ NEXT_DIST_DIR=.next-dev npm run dev -- -p 3006
 > **Reframed 2026-10-08.** This was pasted in as a generic "Certification Learning Platform" spec; it is
 > kept (not deleted) because it's a legitimate long-term direction for this app — note its own worked
 > examples ("Hooks vs tools", "CLAUDE.md vs rules", "Context window vs memory") are already AI-engineering
-> concepts, not astrology. But **there is no "Certification" concept in this codebase today** — the product
-> is built around `LearningPath` → `Course` → `Module` → `Lesson`, plus a `Skill` graph, `PracticeQuestion`/
+> concepts, not astrology. At the time of the audit, the product was built around `LearningPath` → `Course` → `Module` → `Lesson`, plus a `Skill` graph, `PracticeQuestion`/
 > `PracticeAttempt`, `Lab`/`LabRun`, `Project`, `Bootcamp`/`BootcampWeek`, and an AI tutor (`TutorThread`).
 > Treat every section below as **unimplemented until it has a checked box or a status line saying
 > otherwise** — the individual bullets under each numbered section were not re-audited one by one (that
@@ -333,8 +239,8 @@ NEXT_DIST_DIR=.next-dev npm run dev -- -p 3006
 > **Section-by-section status:**
 > 1. Auth & Account — **mostly done** (credentials login/register/forgot/reset exist; no Google OAuth)
 > 2. Homepage — not verified against this checklist's specific asks (generic marketing hero exists)
-> 3. Certification System — **not started** (no `Certification` model/route — superseded by `LearningPath`/`Bootcamp`)
-> 4. Certification Navigation — **not started** (same reason — no per-cert tab set exists)
+> 3. Certification System — **done** (/certifications and versioned AWS exam tracks)
+> 4. Certification Navigation — **done** (12 linked sections per certification)
 > 5. Study Guide System — **stub** (no `StudyGuide` model; `Lesson` has some overlapping fields)
 > 6. Concept Library — **stub** (no `Concept` model; `Skill` covers taxonomy loosely)
 > 7. "Frequently Confused" Concepts — **not started**
@@ -374,17 +280,17 @@ NEXT_DIST_DIR=.next-dev npm run dev -- -p 3006
 
 ## 1. Authentication & Account
 
-143. **[OPEN]** Email/password registration
-144. **[OPEN]** Email/password login
-145. **[OPEN]** Google OAuth login
-146. **[OPEN]** Logout
-147. **[OPEN]** Forgot password
-148. **[OPEN]** Reset password
-149. **[OPEN]** User profile
-150. **[OPEN]** Persistent login/session
-151. **[OPEN]** Account settings
-152. **[OPEN]** User-specific progress storage
-153. **[OPEN]** User-specific attempt history
+143. ✅ **[DONE]** ~~Email/password registration~~ (`/register`, `/api/auth/register`)
+144. ✅ **[DONE]** ~~Email/password login~~ (`/login`, NextAuth credentials)
+145. **[DONE]** ~~Google OAuth login~~ (NextAuth Google provider, enabled with configured Google OAuth credentials)
+146. ✅ **[DONE]** ~~Logout~~ (NextAuth `signOut`)
+147. ✅ **[DONE]** ~~Forgot password~~ (`/forgot-password`)
+148. ✅ **[DONE]** ~~Reset password~~ (`/reset-password`)
+149. ✅ **[DONE]** ~~User profile~~ (`/profile`)
+150. ✅ **[DONE]** ~~Persistent login/session~~ (NextAuth JWT session)
+151. **[DONE]** ~~Account settings~~ (`/dashboard/settings`, password, profile, appearance, and AI access)
+152. ✅ **[DONE]** ~~User-specific progress storage~~ (`LessonProgress`, `UserSkill`, `/progress`)
+153. ✅ **[DONE]** ~~User-specific attempt history~~ (`PracticeAttempt`)
 
 ---
 
@@ -412,20 +318,20 @@ NEXT_DIST_DIR=.next-dev npm run dev -- -p 3006
 
 # 3. Certification System
 
-171. **[OPEN]** Certification listing page
-172. **[OPEN]** Individual certification landing page
-173. **[OPEN]** Certification overview
-174. **[OPEN]** Exam objectives
-175. **[OPEN]** Exam domains
-176. **[OPEN]** Domain weight percentages
-177. **[OPEN]** Exam question count
-178. **[OPEN]** Exam duration
-179. **[OPEN]** Passing score
-180. **[OPEN]** Exam cost
-181. **[OPEN]** Exam delivery information
-182. **[OPEN]** Eligibility information
-183. **[OPEN]** Official exam resources
-184. **[OPEN]** Certification-specific study plan
+171. **[DONE]** ~~Certification listing page~~
+172. **[DONE]** ~~Individual certification landing page~~
+173. **[DONE]** ~~Certification overview~~
+174. **[DONE]** ~~Exam objectives~~
+175. **[DONE]** ~~Exam domains~~
+176. **[DONE]** ~~Domain weight percentages~~
+177. **[DONE]** ~~Exam question count~~
+178. **[DONE]** ~~Exam duration~~
+179. **[DONE]** ~~Passing score~~
+180. **[DONE]** ~~Exam cost~~
+181. **[DONE]** ~~Exam delivery information~~
+182. **[DONE]** ~~Eligibility information~~
+183. **[DONE]** ~~Official exam resources~~
+184. **[DONE]** ~~Certification-specific study plan~~
 
 ---
 
@@ -433,18 +339,18 @@ NEXT_DIST_DIR=.next-dev npm run dev -- -p 3006
 
 Each certification should have:
 
-185. **[OPEN]** Overview
-186. **[OPEN]** Exam Guide
-187. **[OPEN]** Study Guides
-188. **[OPEN]** Concepts
-189. **[OPEN]** Practice
-190. **[OPEN]** Domain Practice
-191. **[OPEN]** Adaptive Practice
-192. **[OPEN]** Readiness Check
-193. **[OPEN]** Mock Exams
-194. **[OPEN]** Case Studies
-195. **[OPEN]** References / Cheat Sheets
-196. **[OPEN]** FAQ
+185. **[DONE]** ~~Overview~~
+186. **[DONE]** ~~Exam Guide~~
+187. **[DONE]** ~~Study Guides~~
+188. **[DONE]** ~~Concepts~~
+189. **[DONE]** ~~Practice~~
+190. **[DONE]** ~~Domain Practice~~
+191. **[DONE]** ~~Adaptive Practice~~
+192. **[DONE]** ~~Readiness Check~~
+193. **[DONE]** ~~Mock Exams~~
+194. **[DONE]** ~~Case Studies~~
+195. **[DONE]** ~~References / Cheat Sheets~~
+196. **[DONE]** ~~FAQ~~
 
 ---
 

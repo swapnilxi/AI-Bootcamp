@@ -88,15 +88,14 @@ function initStoreIfNeeded() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.simulations && Array.isArray(data.simulations)) {
-          let hasNew = false;
-          for (const s of data.simulations) {
-            const idx = memoryStore.findIndex((m) => m.id === s.id || m.slug === s.slug);
-            if (idx === -1) {
-              memoryStore.push(s);
-              hasNew = true;
+          const merged = [...memoryStore];
+          for (const simulation of data.simulations) {
+            if (!merged.some((project) => project.id === simulation.id || project.slug === simulation.slug)) {
+              merged.push(simulation);
             }
           }
-          if (hasNew) {
+          if (merged.length > memoryStore.length) {
+            memoryStore = merged;
             saveToStorage(memoryStore);
             notify();
           }
@@ -178,7 +177,9 @@ export const simulationStore = {
       (p) => p.id === project.id || p.slug === project.slug
     );
     if (existingIndex >= 0) {
-      memoryStore[existingIndex] = { ...memoryStore[existingIndex], ...project };
+      memoryStore = memoryStore.map((existing, index) =>
+        index === existingIndex ? { ...existing, ...project } : existing
+      );
     } else {
       memoryStore = [project, ...memoryStore];
     }

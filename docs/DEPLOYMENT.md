@@ -24,9 +24,10 @@ When deploying to Vercel, configure the following environment variables in **Pro
 | `TURSO_AUTH_TOKEN` | Turso auth token (auto-set by Vercel Turso integration) | Provided by Turso / Vercel Marketplace |
 | `NEXTAUTH_URL` | Canonical URL of your deployment | `https://ai-bootcamp-lms-zeta.vercel.app` |
 | `NEXTAUTH_SECRET` | 32+ character random string | Generate with: `openssl rand -base64 32` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | *(Optional)* Enables Continue with Google on /login | Set both from a Google OAuth web client |
 | `NEXT_PUBLIC_APP_URL`| Canonical frontend URL for links/OG | `https://ai-bootcamp-lms-zeta.vercel.app` |
 | `ANTHROPIC_API_KEY` | *(Optional)* Enables AI features (Claude) | Key from console.anthropic.com; unset hides AI features |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `EMAIL_FROM` | *(Optional)* Booking emails via any SMTP provider | e.g. Resend: `smtp.resend.com`, port `465` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `EMAIL_FROM` | *(Optional)* Password reset and booking emails via SMTP | e.g. Resend: `smtp.resend.com`, port `465` |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_WHATSAPP_FROM` | *(Optional)* Automatic WhatsApp messages | Twilio WhatsApp sender number |
 | `ADMIN_NOTIFY_EMAIL` | *(Optional)* Inbox for new-booking alerts | `bookings@your-domain.com` |
 | `PRACTICE_TIMEZONE` / `DEFAULT_COUNTRY_CODE` | Booking timezone and default phone country code | `Asia/Kolkata`, `91` |
@@ -38,6 +39,8 @@ When deploying to Vercel, configure the following environment variables in **Pro
 
 ---
 
+For Google sign-in, register an authorized redirect URI ending in `/api/auth/callback/google` for each environment, using its exact `NEXTAUTH_URL` origin. Google sign-in creates an account on first use. Existing email/password accounts continue to use their original sign-in method.
+
 ## 2. Automated Build Pipeline
 
 The project includes built-in hooks in `package.json` for Vercel's build lifecycle:
@@ -48,6 +51,8 @@ The project includes built-in hooks in `package.json` for Vercel's build lifecyc
 ---
 
 ## 3. Database Migration / Schema Push
+
+Before deploying the account changes to an existing database, apply `prisma/migrations/20261214000000_authentication_account/migration.sql` once using your SQLite or Turso SQL client. The migration adds two columns and a unique index. The Turso initialization script skips existing databases. A fresh schema created with Prisma already includes these changes.
 
 Before your first deployment, create/refresh the committed SQLite database:
 

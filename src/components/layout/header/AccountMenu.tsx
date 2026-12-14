@@ -48,7 +48,7 @@ export function AccountMenu({ session, onOpenChange }: AccountMenuProps) {
   const initial = (session?.user?.name || session?.user?.email || "M").trim().charAt(0).toUpperCase();
 
   return (
-    <div ref={rootRef} className="relative hidden lg:block">
+    <div ref={rootRef} className="relative hidden xl:block">
       <button
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
@@ -96,7 +96,7 @@ export function AccountMenu({ session, onOpenChange }: AccountMenuProps) {
                   label={isAdmin ? "Staff Dashboard" : isInstructor ? "Faculty Portal" : "Client Portal"}
                 />
                 <MenuLink href="/my-bookings" icon="calendar" label="My Bookings" />
-                <MenuLink href="/profile" icon="settings" label="Profile & Settings" />
+                <MenuLink href="/dashboard/settings" icon="settings" label="Account settings" />
                 <MenuLink href="/dashboard/settings/ai" icon="model" label="AI Access" hint="Your API keys" />
                 <MenuLink href="/dashboard/settings/appearance" icon="settings" label="Appearance" hint="Accent color" />
                 <button

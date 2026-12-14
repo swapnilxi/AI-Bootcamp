@@ -1,9 +1,16 @@
-import { NextAuthOptions } from "next-auth";
+import type { NextAuthOptions, Session } from "next-auth";
+import { Prisma } from "@prisma/client";
+import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { loginSchema } from "@/lib/validations/auth";
 import { rateLimit } from "@/lib/rate-limit";
+
+const googleId = process.env.GOOGLE_CLIENT_ID;
+const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+export const googleSignInEnabled = Boolean(googleId && googleSecret);
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -15,6 +22,9 @@ export const authOptions: NextAuthOptions = {
     error: "/login",
   },
   providers: [
+    ...(googleId && googleSecret
+      ? [GoogleProvider({ clientId: googleId, clientSecret: googleSecret })]
+      : []),
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -63,12 +73,12 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Support plain text development passwords and automatically upgrade them to bcrypt
-        if (!isValid && user.password === parsed.data.password) {
+        if (!isValid && !/^\$2[aby]\$/.test(user.password) && user.password === parsed.data.password) {
           isValid = true;
           try {
             const upgradedHash = await bcrypt.hash(parsed.data.password, 10);
-            await prisma.user.update({
-              where: { id: user.id },
+            await prisma.user.updateMany({
+              where: { id: user.id, password: user.password },
               data: { password: upgradedHash },
             });
           } catch {
@@ -95,49 +105,80 @@ export const authOptions: NextAuthOptions = {
           name: user.name,
           role: user.role,
           avatarUrl: user.avatarUrl,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
-      if (user) {
-        token.id = user.id;
-        token.role = user.role;
-        token.avatarUrl = user.avatarUrl;
-      }
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") return true;
 
-      // Keep the role in sync with the database (throttled to once a minute) so
-      // role changes such as promotion to INSTRUCTOR apply without logging out.
-      const now = Date.now();
-      const lastSync = (token.roleSyncedAt as number | undefined) ?? 0;
-      if (!user && token.id && now - lastSync > 60_000) {
-        const fresh = await prisma.user.findUnique({
-          where: { id: token.id },
-          select: { role: true },
+      const googleProfile = profile as { email_verified?: boolean; email?: string; name?: string } | undefined;
+      const email = googleProfile?.email?.trim().toLowerCase();
+      if (!googleProfile?.email_verified || !email || !account.providerAccountId) return false;
+
+      try {
+        await prisma.user.upsert({
+          where: { googleSubject: account.providerAccountId },
+          update: {},
+          create: {
+            googleSubject: account.providerAccountId,
+            email,
+            name: googleProfile.name?.trim().slice(0, 60) || null,
+            password: "",
+          },
         });
-        if (fresh) token.role = fresh.role;
-        token.roleSyncedAt = now;
+        return true;
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+          // Concurrent first sign-ins can race. An email collision with a different
+          // identity must never link or overwrite that account.
+          const existing = await prisma.user.findUnique({
+            where: { googleSubject: account.providerAccountId },
+            select: { id: true },
+          });
+          return existing ? true : "/login?error=OAuthAccountNotLinked";
+        }
+        throw error;
       }
-      if (user) token.roleSyncedAt = now;
+    },
+    async jwt({ token, user, account }) {
+      const googleSubject = account?.provider === "google" ? account.providerAccountId : null;
+      const id = user?.id ?? token.id;
+      if (!googleSubject && !id) return token;
 
-      // Allow client-side update of session without relogging
-      if (trigger === "update" && session?.user) {
-        if (session.user.role) token.role = session.user.role;
-        if (session.user.name) token.name = session.user.name;
-        if (session.user.avatarUrl) token.avatarUrl = session.user.avatarUrl;
+      const fresh = await prisma.user.findUnique({
+        where: googleSubject ? { googleSubject } : { id },
+        select: { id: true, name: true, email: true, role: true, avatarUrl: true, sessionVersion: true },
+      });
+      const version = (user ? user.sessionVersion : token.sessionVersion) ?? 0;
+      if (!fresh || (!googleSubject && version !== fresh.sessionVersion)) {
+        return { id: "", role: "USER" };
       }
 
-      return token;
+      return {
+        id: fresh.id,
+        sub: fresh.id,
+        name: fresh.name,
+        email: fresh.email,
+        role: fresh.role,
+        avatarUrl: fresh.avatarUrl,
+        sessionVersion: fresh.sessionVersion,
+      };
     },
     async session({ session, token }) {
-      if (token && session.user) {
-        session.user.id = token.id;
-        session.user.role = token.role;
-        session.user.avatarUrl = token.avatarUrl;
-      }
+      // NextAuth v4 accepts a null session at runtime.
+      if (!token.id) return null as unknown as Session;
+      session.user = {
+        id: token.id,
+        name: token.name,
+        email: token.email,
+        role: token.role,
+        avatarUrl: token.avatarUrl,
+      };
       return session;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET || "",
+  secret: process.env.NEXTAUTH_SECRET,
 };

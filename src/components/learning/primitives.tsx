@@ -14,10 +14,10 @@ import { AppleIcon, MicrosoftIcon } from "@/components/ui/CompanyIcons";
 /* Difficulty                                                          */
 /* ------------------------------------------------------------------ */
 const DIFFICULTY_STYLE: Record<string, string> = {
-  BEGINNER: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  INTERMEDIATE: "border-cream/30 bg-cream/10 text-text",
-  ADVANCED: "border-cream/45 bg-cream/15 text-text",
-  PRODUCTION: "border-purple-500/35 bg-purple-500/10 text-purple-300",
+  BEGINNER: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  INTERMEDIATE: "border-black-line bg-black-raised/80 text-text dark:border-cream/30 dark:bg-cream/10",
+  ADVANCED: "border-black-line bg-black-raised text-text dark:border-cream/45 dark:bg-cream/15",
+  PRODUCTION: "border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300",
 };
 
 const DIFFICULTY_LABEL: Record<string, string> = {
@@ -82,7 +82,7 @@ export function MetaPill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[0.07] bg-white/[0.03] text-[11px] text-text-muted ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-black-line bg-black-raised/70 dark:border-white/[0.07] dark:bg-white/[0.03] text-[11px] text-text-muted ${className}`}
     >
       {icon}
       {children}
@@ -158,9 +158,9 @@ export function PageHeader({
   lede,
   actions,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
-  lede: string;
+  lede?: string;
   actions?: React.ReactNode;
 }) {
   return (
@@ -170,7 +170,7 @@ export function PageHeader({
           {eyebrow}
         </span>
         <h1 className="mt-4 font-serif text-4xl font-normal leading-tight text-text sm:text-5xl">{title}</h1>
-        <p className="mt-3 text-base leading-relaxed text-text-muted sm:text-lg">{lede}</p>
+        {lede && <p className="mt-3 text-base leading-relaxed text-text-muted sm:text-lg">{lede}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-3">{actions}</div>}
     </header>

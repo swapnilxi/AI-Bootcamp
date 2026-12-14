@@ -15,7 +15,7 @@ declare module "next-auth" {
     id: string;
     role: Role;
     avatarUrl?: string | null;
-    roleSyncedAt?: number;
+    sessionVersion?: number;
   }
 }
 
@@ -24,6 +24,6 @@ declare module "next-auth/jwt" {
     id: string;
     role: Role;
     avatarUrl?: string | null;
-    roleSyncedAt?: number;
+    sessionVersion?: number;
   }
 }

@@ -7,3 +7,10 @@
  * src/app/layout.tsx (so they layer above Tailwind's utilities):
  *   tokens → base → effects → cards → scenes → animations → pills → reduced-motion
  */
+
+@media (min-width: 768px) {
+  html[data-tutor-pinned="true"] body {
+    width: 70%;
+    transition: width 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
