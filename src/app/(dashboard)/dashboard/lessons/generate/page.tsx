@@ -9,7 +9,7 @@ import { AiSetupNotice } from "@/components/ai/AiSetupNotice";
 import { InlineAiContextEditor } from "@/components/ai/InlineAiContextEditor";
 import { AI_NOT_CONFIGURED_CODE } from "@/lib/ai/constants";
 import { isAdminRole, isInstructorRole } from "@/lib/roles";
-import { InteractivityPicker } from "@/components/lessons/InteractivityPicker";
+import { InteractivityPicker } from "@/features/lms";
 import { DEFAULT_INTERACTIVITY, type InteractivityOptions } from "@/lib/lessons/shared";
 import { PROJECT_MODULES } from "@/app/projects/[slug]/modules";
 

@@ -90,6 +90,7 @@ export function AccountMenu({ session, onOpenChange }: AccountMenuProps) {
                 {isSuperAdmin && <MenuLink href="/dashboard/super-admin" icon="settings" label="Super Admin Studio" hint="Global controls" />}
                 {isAdmin && !isSuperAdmin && <MenuLink href="/dashboard/admin" icon="settings" label="Admin Console" hint="Platform management" />}
                 {isInstructor && <MenuLink href="/dashboard/instructor" icon="role-instructor" label="Instructor Studio" />}
+                <MenuLink href="/lms" icon="path" label="LMS Portal" hint="Courses, player & certificates" />
                 <MenuLink
                   href="/dashboard"
                   icon="user"

@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import { CheckCircle2, HelpCircle, MessageCircle, RotateCcw, Sparkles, XCircle } from "lucide-react";
-import { ChatThread } from "./ChatThread";
-import { AiSetupNotice } from "./AiSetupNotice";
-import { useAiEnabled, useStreamingChat } from "./useAi";
+import { ChatThread } from "@/components/ai/ChatThread";
+import { AiSetupNotice } from "@/components/ai/AiSetupNotice";
+import { useAiEnabled, useStreamingChat } from "@/components/ai/useAi";
 import { AI_NOT_CONFIGURED_CODE } from "@/lib/ai/constants";
 
 interface QuizQuestion {

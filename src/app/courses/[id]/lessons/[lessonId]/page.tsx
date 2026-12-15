@@ -17,8 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { parseVideoUrl } from "@/lib/video";
-import { LessonAiPanel } from "@/components/ai/LessonAiPanel";
-import { LessonViewer } from "@/components/lessons/LessonViewer";
+import { LessonAiPanel, LessonViewer } from "@/features/lms";
 import { parseInteractivity, type LessonVariants } from "@/lib/lessons/shared";
 
 interface OutlineItem {

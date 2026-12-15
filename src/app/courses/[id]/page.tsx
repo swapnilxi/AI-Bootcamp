@@ -215,7 +215,14 @@ export default function ClassDetailPage() {
         </Link>
 
         {classData.canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/lms/studio/${id}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange/15 hover:bg-orange/25 text-xs font-semibold text-orange border border-orange/30 transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Course Studio</span>
+            </Link>
             <Link
               href={`/courses/${id}/edit`}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-mist/60 hover:bg-mist text-xs font-semibold text-ink border border-mist transition-colors"
@@ -337,19 +344,25 @@ export default function ClassDetailPage() {
 
         {/* Start / continue learning */}
         {classData.canViewContent && resumeLesson && (
-          <div className="pt-4 flex flex-wrap items-center gap-5">
+          <div className="pt-4 flex flex-wrap items-center gap-4">
             <Link
-              href={`/courses/${classData.id}/lessons/${resumeLesson.id}`}
+              href={`/lms/learn/${classData.id}?lesson=${resumeLesson.id}`}
               className="px-8 py-3.5 rounded-xl bg-orange hover:bg-orange-600 text-white font-semibold text-sm shadow-md shadow-orange/20 flex items-center gap-2 transition-all active:translate-y-0.5"
             >
               <PlayCircle className="w-4 h-4" />
               <span>
                 {classData.completedLessons === 0
-                  ? "Start Course"
+                  ? "Start in LMS Player"
                   : progressPct === 100
-                  ? "Review Course"
-                  : "Continue Learning"}
+                  ? "Review in LMS Player"
+                  : "Continue in LMS Player"}
               </span>
+            </Link>
+            <Link
+              href={`/courses/${classData.id}/lessons/${resumeLesson.id}`}
+              className="px-5 py-3.5 rounded-xl border border-white/10 bg-white/[0.03] hover:border-cream/30 text-ink font-medium text-sm transition-colors"
+            >
+              Reader View
             </Link>
             {classData.isEnrolled && lessons.length > 0 && (
               <div className="min-w-[200px] flex-1 max-w-xs">

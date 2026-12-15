@@ -191,6 +191,13 @@ model User {
   bookmarks              Bookmark[]
   tutorThreads           TutorThread[]
   notifications          Notification[]
+  lessonNotes            LessonNote[]
+  discussions            LessonDiscussion[]
+  discussionUpvotes      DiscussionUpvote[]
+  courseReviews          CourseReview[]
+  courseAnnouncements    CourseAnnouncement[]
+  quizAttempts           LessonQuizAttempt[]
+  certificates           Certificate[]
 
   bookings         Booking[]  @relation("ClientBookings")
   assignedBookings Booking[]  @relation("AssignedMentor")
@@ -307,6 +314,10 @@ model Course {
   practiceQuestions PracticeQuestion[]
   skills            CourseSkill[]
   bootcampWeeks     BootcampWeek[]
+  reviews           CourseReview[]
+  announcements     CourseAnnouncement[]
+  certificates      Certificate[]
+  discussions       LessonDiscussion[]
 
   @@index([pathId, order])
 }
@@ -350,6 +361,8 @@ model Lesson {
   keyTakeaways     Json       @default("[]")
   commonMistakes   Json       @default("[]")
   codeExample      String?
+  /// Downloadable or external reference resources: [{ title, url, kind }]
+  resources        Json       @default("[]")
 
   approvalStatus  String   @default("APPROVED") // "PENDING" | "APPROVED" | "REJECTED"
   rejectionReason String?
@@ -381,6 +394,9 @@ model Lesson {
   progress          LessonProgress[]
   practiceQuestions PracticeQuestion[]
   skills            LessonSkill[]
+  notes             LessonNote[]
+  discussions       LessonDiscussion[]
+  quizAttempts      LessonQuizAttempt[]
 
   @@index([courseId, order])
   @@index([moduleId, order])
@@ -399,16 +415,139 @@ model LessonProgress {
 }
 
 model Enrollment {
-  id                   String   @id @default(cuid())
+  id                   String    @id @default(cuid())
   userId               String
   courseId             String
-  unlockedWithPassword Boolean  @default(false)
-  enrolledAt           DateTime @default(now())
+  unlockedWithPassword Boolean   @default(false)
+  enrolledAt           DateTime  @default(now())
+  lastLessonId         String?
+  lastAccessedAt       DateTime?
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, courseId])
+}
+
+// ====================================================================
+// LMS Portal: Notes, Q&A Discussions, Reviews, Announcements, Quizzes, Certificates
+// ====================================================================
+
+model LessonNote {
+  id           String   @id @default(cuid())
+  userId       String
+  lessonId     String
+  content      String
+  timestampSec Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId, createdAt])
+}
+
+model LessonDiscussion {
+  id         String   @id @default(cuid())
+  courseId   String
+  lessonId   String
+  userId     String
+  parentId   String?
+  title      String?
+  body       String
+  isPinned   Boolean  @default(false)
+  isAnswered Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  course  Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson  Lesson             @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  LessonDiscussion?  @relation("DiscussionReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies LessonDiscussion[] @relation("DiscussionReplies")
+  upvotes DiscussionUpvote[]
+
+  @@index([lessonId, createdAt])
+  @@index([courseId, createdAt])
+  @@index([parentId])
+}
+
+model DiscussionUpvote {
+  id           String   @id @default(cuid())
+  discussionId String
+  userId       String
+  createdAt    DateTime @default(now())
+
+  discussion LessonDiscussion @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([discussionId, userId])
+}
+
+model CourseReview {
+  id        String   @id @default(cuid())
+  courseId  String
+  userId    String
+  rating    Int
+  title     String?
+  comment   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId, createdAt])
+}
+
+model CourseAnnouncement {
+  id        String   @id @default(cuid())
+  courseId  String
+  authorId  String
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, createdAt])
+}
+
+model LessonQuizAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  lessonId  String
+  score     Int
+  total     Int
+  passed    Boolean
+  questions Json     @default("[]")
+  answers   Json     @default("[]")
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId, createdAt])
+}
+
+model Certificate {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  userId         String
+  courseId       String
+  recipientName  String
+  courseTitle    String
+  instructorName String?
+  issuedAt       DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([code])
 }
 
 /// Proof that a user has paid for (or been granted) access to a paid course.

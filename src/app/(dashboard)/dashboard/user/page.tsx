@@ -138,9 +138,14 @@ export default async function UserDashboardPage() {
       <section className="space-y-5">
         <div className="flex items-end justify-between gap-4 border-b border-black-line pb-4">
           <h2 className="font-serif text-2xl text-text">Your courses</h2>
-          <Link href="/courses" className="text-xs uppercase tracking-wider text-cream hover:underline">
-            Browse all
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/lms" className="text-xs uppercase tracking-wider text-orange hover:underline">
+              LMS Portal
+            </Link>
+            <Link href="/courses" className="text-xs uppercase tracking-wider text-cream hover:underline">
+              Browse all
+            </Link>
+          </div>
         </div>
 
         {enrollments.length === 0 ? (

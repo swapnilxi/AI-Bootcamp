@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { isInstructorRole } from "@/lib/roles";
 import { PageHeader } from "@/components/learning/primitives";
 import { ModuleStepper, ModulePager } from "../ModuleStepper";
-import { LessonViewer } from "@/components/lessons/LessonViewer";
+import { LessonViewer } from "@/features/lms";
 import { DeleteModuleButton } from "@/components/projects/DeleteModuleButton";
 import { EditModuleButton } from "@/components/projects/EditModuleButton";
 import { parseInteractivity, type LessonVariants } from "@/lib/lessons/shared";

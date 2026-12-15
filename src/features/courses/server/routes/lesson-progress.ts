@@ -4,6 +4,11 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getClassAccess } from "../access";
 import { notifyIfCourseCompleted } from "../notifyCreator";
+import {
+  awardLearningXp,
+  ensureCourseCertificate,
+  touchEnrollmentResume,
+} from "@/features/lms/server/access";
 
 interface RouteParams {
   params: Promise<{ id: string; lessonId: string }>;
@@ -44,8 +49,26 @@ export async function POST(req: Request, { params }: RouteParams) {
       create: { userId: auth.userId, lessonId: auth.lessonId },
       update: {},
     });
-    if (!already) await notifyIfCourseCompleted(auth.userId, auth.course).catch((e) => console.error("completion notice failed:", e));
-    return NextResponse.json({ completed: true });
+    await touchEnrollmentResume(auth.userId, auth.course.id, auth.lessonId).catch(() => {});
+    if (!already) {
+      await awardLearningXp(auth.userId, 15).catch((e) => console.error("xp update failed:", e));
+      await notifyIfCourseCompleted(auth.userId, auth.course).catch((e) => console.error("completion notice failed:", e));
+    }
+    const certificate = await ensureCourseCertificate(auth.userId, auth.course.id).catch(() => null);
+    return NextResponse.json({
+      completed: true,
+      certificate: certificate
+        ? {
+            id: certificate.id,
+            code: certificate.code,
+            courseId: certificate.courseId,
+            courseTitle: certificate.courseTitle,
+            recipientName: certificate.recipientName,
+            instructorName: certificate.instructorName,
+            issuedAt: certificate.issuedAt.toISOString(),
+          }
+        : null,
+    });
   } catch (error) {
     console.error("Mark lesson complete error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

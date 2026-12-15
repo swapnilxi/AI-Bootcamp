@@ -10,7 +10,7 @@ import { ModuleStepper, ModulePager } from "../ModuleStepper";
 import { getModule, STAGES, type Task } from "../modules";
 import { BuildPreview } from "@/components/projects/BuildPreview";
 import { StageEditor } from "@/components/projects/StageEditor";
-import { LessonViewer } from "@/components/lessons/LessonViewer";
+import { LessonViewer } from "@/features/lms";
 import { loadOrCreateModuleLesson } from "@/lib/projects/moduleLesson";
 import { CustomModulePage } from "./CustomModulePage";
 import { parseInteractivity, type LessonVariants } from "@/lib/lessons/shared";
