@@ -170,7 +170,7 @@ export default async function UserDashboardPage() {
             {enrollments.map(({ id, course }) => (
               <Link
                 key={id}
-                href={`/courses/${course.id}`}
+                href={`/lms/course/${course.id}`}
                 className="editorial-card glow-tl group flex h-full flex-col gap-4 rounded-2xl p-6"
               >
                 <div className="flex-1 space-y-2.5">

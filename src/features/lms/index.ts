@@ -62,3 +62,9 @@ export { LmsLessonQuiz } from "./components/LmsLessonQuiz";
 export { LmsCourseReviews } from "./components/LmsCourseReviews";
 export { LmsCreatorStudio } from "./components/LmsCreatorStudio";
 export { LmsCertificateView } from "./components/LmsCertificateView";
+export { LmsWorkspaceShell } from "./components/LmsWorkspaceShell";
+export type {
+  LmsSidebarItem,
+  LmsSidebarSection,
+  LmsWorkspaceShellProps,
+} from "./components/LmsWorkspaceShell";

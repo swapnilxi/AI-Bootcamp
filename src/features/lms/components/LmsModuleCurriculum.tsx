@@ -217,7 +217,7 @@ export function LmsModuleCurriculum({
                               {rowInner}
                             </button>
                           ) : (
-                            <Link href={`/lms/learn/${courseId}?lesson=${lesson.id}`}>
+                            <Link href={`/lms/course/${courseId}?lesson=${lesson.id}`}>
                               {rowInner}
                             </Link>
                           )

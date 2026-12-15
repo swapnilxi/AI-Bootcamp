@@ -219,7 +219,7 @@ export async function getLmsPortalData(session: Session | null): Promise<LmsPort
         ? `${continueLearning.completedLessons} of ${continueLearning.lessonCount} lessons completed (${continueLearning.progressPct}%).`
         : snap.nextAction.reason,
       href: continueLearning
-        ? `/lms/learn/${continueLearning.id}${continueLearning.lastLessonId ? `?lesson=${continueLearning.lastLessonId}` : ""}`
+        ? `/lms/course/${continueLearning.id}${continueLearning.lastLessonId ? `?lesson=${continueLearning.lastLessonId}` : ""}`
         : snap.nextAction.href,
     },
     enrolledCourses,

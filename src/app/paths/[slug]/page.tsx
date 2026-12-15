@@ -43,7 +43,7 @@ export default async function PathDetailPage({ params }: { params: Promise<{ slu
         lede={path.description}
         actions={
           <>
-            <Button href={path.courses[0] ? `/courses/${path.courses[0].id}` : "/courses"} variant="primary" size="md">
+            <Button href={path.courses[0] ? `/lms/course/${path.courses[0].id}` : "/courses"} variant="primary" size="md">
               Start the path
             </Button>
             {path.bootcamps[0] && (
@@ -105,7 +105,7 @@ export default async function PathDetailPage({ params }: { params: Promise<{ slu
           {path.courses.map((course, i) => (
             <Link
               key={course.id}
-              href={`/courses/${course.id}`}
+              href={`/lms/course/${course.id}`}
               className="editorial-card glow-l group flex flex-col gap-4 rounded-2xl p-6 sm:flex-row sm:items-center"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cream/20 bg-cream/[0.06] font-serif text-lg text-cream">
@@ -137,7 +137,7 @@ export default async function PathDetailPage({ params }: { params: Promise<{ slu
             {path.projects.map((project) => (
               <CatalogueCard
                 key={project.id}
-                href={`/projects/${project.slug}`}
+                href={`/lms/project/${project.slug}`}
                 title={project.isCapstone ? `${project.title} · Capstone` : project.title}
                 summary={project.summary}
                 pills={
@@ -158,7 +158,7 @@ export default async function PathDetailPage({ params }: { params: Promise<{ slu
           <h2 className="mt-3 font-serif text-2xl text-text sm:text-3xl">{capstone.title}</h2>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-text-muted">{capstone.problemStatement}</p>
           <div className="mt-6">
-            <Button href={`/projects/${capstone.slug}`} variant="primary" size="md">
+            <Button href={`/lms/project/${capstone.slug}`} variant="primary" size="md">
               See the brief
             </Button>
           </div>

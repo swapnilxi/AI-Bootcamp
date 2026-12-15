@@ -10,11 +10,17 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
+  CreditCard,
   ExternalLink,
+  FileText,
   FolderDown,
   HelpCircle,
+  KeyRound,
+  Layers,
   Lightbulb,
   Lock,
   Megaphone,
@@ -22,13 +28,16 @@ import {
   PanelRightClose,
   PanelRightOpen,
   PlayCircle,
+  Settings2,
   Sparkles,
   StickyNote,
 } from "lucide-react";
 import { parseVideoUrl } from "@/lib/video";
+import { isSubscriberRole } from "@/lib/roles";
 import { Avatar } from "@/components/ui/Avatar";
+import { PasswordUnlockModal } from "@/features/courses";
 import { LMS_ROUTES } from "../routes";
-import type { LmsCoursePlayerData } from "../types";
+import type { LessonResource, LmsCoursePlayerData } from "../types";
 import { LessonViewer } from "./LessonViewer";
 import { LessonAiPanel } from "./LessonAiPanel";
 import { LmsModuleCurriculum } from "./LmsModuleCurriculum";
@@ -47,16 +56,83 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
   const [tab, setTab] = useState<WorkspaceTab>("overview");
   const [switching, setSwitching] = useState(false);
   const [savingProgress, setSavingProgress] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [previewResource, setPreviewResource] = useState<LessonResource | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [justEarnedCert, setJustEarnedCert] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { course, modules, activeLesson, prevLessonId, nextLessonId, reviews, announcements, userReview } =
     data;
 
+  const isFree = course.price === 0;
+  const isSubscriber = isSubscriberRole(session?.user?.role);
+  const priceLabel = isFree ? "Free" : `$${course.price.toFixed(course.price % 1 === 0 ? 0 : 2)}`;
+
+  async function reloadCourse(targetLessonId?: string) {
+    const res = await fetch(LMS_ROUTES.player(course.id, targetLessonId));
+    if (res.ok) {
+      setData(await res.json());
+    }
+  }
+
+  async function startCheckout() {
+    setEnrolling(true);
+    setError(null);
+    try {
+      const res = await fetch(LMS_ROUTES.checkout(course.id), { method: "POST" });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        router.push(`/login?callbackUrl=/lms/course/${course.id}`);
+        return;
+      }
+      if (!res.ok || !body.checkoutUrl) {
+        setError(body.error || "Could not start checkout");
+        return;
+      }
+      window.location.href = body.checkoutUrl;
+    } finally {
+      setEnrolling(false);
+    }
+  }
+
+  async function handleEnroll() {
+    if (!session) {
+      router.push(`/login?callbackUrl=/lms/course/${course.id}`);
+      return;
+    }
+    if (course.isPasswordProtected && !course.unlockedWithPassword) {
+      setUnlockOpen(true);
+      return;
+    }
+    setEnrolling(true);
+    setError(null);
+    try {
+      const res = await fetch(LMS_ROUTES.enroll(course.id), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 402 || body.requiresPayment) {
+        await startCheckout();
+        return;
+      }
+      if (!res.ok) {
+        setError(body.error || "Could not enroll in course");
+        return;
+      }
+      await reloadCourse(activeLesson?.id);
+    } finally {
+      setEnrolling(false);
+    }
+  }
+
   async function selectLesson(lessonId: string) {
     if (activeLesson?.id === lessonId) return;
     setSwitching(true);
     setError(null);
+    setPreviewResource(null);
     try {
       const res = await fetch(LMS_ROUTES.player(course.id, lessonId));
       const body = await res.json().catch(() => ({}));
@@ -65,7 +141,7 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
         return;
       }
       setData(body);
-      window.history.replaceState(null, "", `/lms/learn/${course.id}?lesson=${lessonId}`);
+      window.history.replaceState(null, "", `/lms/course/${course.id}?lesson=${lessonId}`);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setSwitching(false);
@@ -75,7 +151,7 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
   async function toggleLessonComplete(advance?: "next" | "finish") {
     if (!activeLesson) return;
     if (!session) {
-      router.push(`/login?callbackUrl=/lms/learn/${course.id}?lesson=${activeLesson.id}`);
+      router.push(`/login?callbackUrl=/lms/course/${course.id}?lesson=${activeLesson.id}`);
       return;
     }
 
@@ -97,7 +173,6 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
         setJustEarnedCert(body.certificate.code);
       }
 
-      // Optimistically update modules + progress counts
       const delta = completing ? 1 : -1;
       const nextCompleted = Math.max(0, Math.min(course.totalLessons, course.completedLessons + delta));
       const nextPct =
@@ -130,6 +205,16 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
     }
   }
 
+  async function copyCodeSnippet(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      /* silent */
+    }
+  }
+
   const video = activeLesson?.videoUrl ? parseVideoUrl(activeLesson.videoUrl) : null;
   const canTrack = !!session && (course.canViewContent || !!activeLesson?.isPreview);
   const certCode = justEarnedCert || course.certificate?.code || null;
@@ -140,15 +225,15 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#141210] px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-4">
           <Link
-            href={`/lms/courses/${course.id}`}
+            href={course.pathSlug ? `/paths/${course.pathSlug}` : "/courses"}
             className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-text-muted hover:border-orange/40 hover:text-cream transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Course
+            {course.pathTitle ? course.pathTitle : "Courses"}
           </Link>
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-orange">
-              LMS Player
+              LMS Course Workspace
             </p>
             <h1 className="truncate font-heading text-base font-semibold text-cream sm:text-lg">
               {course.title}
@@ -156,7 +241,7 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {course.totalLessons > 0 && (
             <div className="flex items-center gap-3 rounded-full border border-white/[0.08] bg-[#0E0D0C] px-4 py-1.5">
               <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/[0.08]">
@@ -181,6 +266,16 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
             </Link>
           )}
 
+          {course.canManage && (
+            <Link
+              href={`/lms/studio/${course.id}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-orange/35 bg-orange/10 px-3.5 py-1.5 text-xs font-semibold text-orange hover:bg-orange/15 transition-colors"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Studio</span>
+            </Link>
+          )}
+
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
@@ -189,17 +284,76 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
             {sidebarOpen ? (
               <>
                 <PanelRightClose className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Hide Curriculum</span>
+                <span className="hidden sm:inline">Hide Modules</span>
               </>
             ) : (
               <>
                 <PanelRightOpen className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Curriculum</span>
+                <span className="hidden sm:inline">Modules</span>
               </>
             )}
           </button>
         </div>
       </header>
+
+      {/* Inline Enrollment / Unlock Banner for Non-Enrolled Learners */}
+      {!course.canViewContent && (
+        <section className="relative overflow-hidden rounded-2xl border border-orange/30 bg-[linear-gradient(180deg,#181614_0%,#0E0D0C_100%)] p-5 sm:p-6">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent_10%,rgba(249,115,22,0.65)_50%,transparent_90%)]" />
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-orange">
+                {activeLesson?.isPreview ? "Preview Mode · Unlock All Modules" : "Enrollment Required"}
+              </p>
+              <p className="text-sm text-cream">
+                {course.isPasswordProtected
+                  ? "Enter your cohort access key to unlock every module, quiz, notes, and completion certificate."
+                  : course.isSubscriberOnly && !isSubscriber
+                  ? "This course is included with AI Bootcamp Subscriber access."
+                  : isFree
+                  ? "Enroll for free to unlock all modules, save progress, take quizzes, and earn your certificate."
+                  : `Enroll for ${priceLabel} to unlock all ${course.totalLessons} lessons, resources, and your certificate.`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {course.isSubscriberOnly && !isSubscriber ? (
+                <Link
+                  href="/dashboard/subscriber"
+                  className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#0C0B0A]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Upgrade to Subscriber
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleEnroll}
+                  disabled={enrolling}
+                  className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#0C0B0A] shadow-[0_8px_24px_-8px_rgba(249,115,22,0.45)] disabled:opacity-50 cursor-pointer"
+                >
+                  {course.isPasswordProtected ? (
+                    <>
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Unlock Access Key
+                    </>
+                  ) : isFree ? (
+                    <>
+                      <PlayCircle className="h-3.5 w-3.5" />
+                      {enrolling ? "Enrolling..." : "Enroll Free & Unlock All"}
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="h-3.5 w-3.5" />
+                      {enrolling ? "Redirecting..." : `Enroll · ${priceLabel}`}
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+          {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+        </section>
+      )}
 
       {/* Certificate Celebration Banner */}
       {justEarnedCert && (
@@ -229,20 +383,39 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
         {/* Left: Main Lesson Stage */}
         <div className={`space-y-6 ${sidebarOpen ? "lg:col-span-8 xl:col-span-9" : "lg:col-span-12"}`}>
           {!activeLesson ? (
-            <div className="rounded-3xl border border-white/[0.08] bg-[#141210] p-12 text-center space-y-4">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-cream/20 bg-cream/10 text-cream">
-                <Lock className="h-5 w-5" />
+            <div className="space-y-6 rounded-3xl border border-white/[0.08] bg-[#141210] p-7 sm:p-10">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-orange/30 bg-orange/10 text-orange">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="font-serif text-2xl sm:text-3xl text-cream">{course.title}</h2>
+                  <p className="text-sm leading-relaxed text-text-muted">{course.description}</p>
+                </div>
               </div>
-              <h2 className="font-serif text-2xl text-cream">Enroll to unlock full curriculum</h2>
-              <p className="mx-auto max-w-md text-sm text-text-muted">
-                This course&apos;s lessons require enrollment or an access key. Return to the course page to enroll.
-              </p>
-              <Link
-                href={`/lms/courses/${course.id}`}
-                className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#0C0B0A]"
-              >
-                Go to Course Page
-              </Link>
+
+              {course.objectives.length > 0 && (
+                <div className="space-y-3 border-t border-white/[0.08] pt-6">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-orange">
+                    What you&apos;ll learn
+                  </p>
+                  <ul className="grid gap-2.5 sm:grid-cols-2">
+                    {course.objectives.map((obj, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-sm text-text">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                        <span>{obj}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {course.syllabus && (
+                <div className="space-y-2 border-t border-white/[0.08] pt-6">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-text-muted">Syllabus</p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-text-muted">{course.syllabus}</p>
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -355,7 +528,7 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
                 {error && <p className="text-xs text-red-400">{error}</p>}
               </div>
 
-              {/* Interactive AI LessonViewer (moved into LMS) */}
+              {/* Interactive LessonViewer (Read / Easy Read / Visualize / Swipe / Deeper / Breakdown) */}
               <LessonViewer
                 key={activeLesson.id}
                 breadcrumb={[course.title, activeLesson.title]}
@@ -385,10 +558,10 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
                 <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-4" role="tablist">
                   {(
                     [
-                      ["overview", "Overview", BookOpen],
+                      ["overview", "Text & Code", BookOpen],
+                      ["resources", `Files (${activeLesson.resources.length})`, FolderDown],
                       ["qa", "Q&A", MessageSquare],
                       ["notes", "Notes", StickyNote],
-                      ["resources", `Resources (${activeLesson.resources.length})`, FolderDown],
                       ["quiz", "Quiz", HelpCircle],
                       ["ai", "AI Tutor", Sparkles],
                       ["community", "Reviews & Updates", Megaphone],
@@ -423,15 +596,31 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
                       </div>
                     )}
 
-                    <div className="whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-text">
-                      {activeLesson.content}
+                    <div className="rounded-2xl border border-white/[0.07] bg-[#0E0D0C] p-5 sm:p-7">
+                      <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+                        <FileText className="h-3.5 w-3.5 text-orange" />
+                        <span>Lesson Reading Notes</span>
+                      </div>
+                      <div className="whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-text">
+                        {activeLesson.content}
+                      </div>
                     </div>
 
                     {activeLesson.codeExample && (
                       <div className="space-y-2">
-                        <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-cream">
-                          <Code2 className="h-4 w-4 text-orange" /> Code Example
-                        </p>
+                        <div className="flex items-center justify-between">
+                          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-cream">
+                            <Code2 className="h-4 w-4 text-orange" /> Code Example
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => copyCodeSnippet(activeLesson.codeExample!)}
+                            className="inline-flex items-center gap-1 rounded-full border border-white/10 px-3 py-1 text-[11px] text-text-muted hover:text-cream cursor-pointer"
+                          >
+                            {copiedCode ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
+                            {copiedCode ? "Copied" : "Copy"}
+                          </button>
+                        </div>
                         <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#0C0B0A] p-4 font-mono text-xs leading-relaxed text-cream">
                           <code>{activeLesson.codeExample}</code>
                         </pre>
@@ -493,6 +682,87 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
                   </div>
                 )}
 
+                {tab === "resources" && (
+                  <div className="space-y-5">
+                    <div>
+                      <h3 className="font-serif text-xl text-cream">Lesson Files &amp; Resources</h3>
+                      <p className="text-xs text-text-muted">Preview files inline or open repositories, slides, PDFs, and datasets.</p>
+                    </div>
+                    {activeLesson.resources.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-white/[0.1] p-8 text-center text-sm text-text-muted">
+                        <FolderDown className="mx-auto mb-2 h-6 w-6 text-orange/70" />
+                        No files attached to this lesson yet. Instructors can attach files in Course Studio.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {activeLesson.resources.map((res, i) => {
+                            const selected = previewResource?.url === res.url;
+                            return (
+                              <div
+                                key={i}
+                                className={`flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors ${
+                                  selected
+                                    ? "border-orange/50 bg-orange/10"
+                                    : "border-white/[0.08] bg-[#0E0D0C] hover:border-orange/40"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <span className="rounded-full border border-orange/30 bg-orange/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-orange">
+                                    {res.kind}
+                                  </span>
+                                  <p className="mt-1.5 truncate text-sm font-semibold text-cream">{res.title}</p>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {(res.kind === "pdf" || res.kind === "slides" || res.kind === "docs") && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewResource(selected ? null : res)}
+                                      className="rounded-full border border-cream/20 px-3 py-1 text-[11px] font-semibold text-cream hover:bg-cream/10 cursor-pointer"
+                                    >
+                                      {selected ? "Close" : "Preview"}
+                                    </button>
+                                  )}
+                                  <a
+                                    href={res.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Open ${res.title}`}
+                                    className="rounded-full border border-white/10 p-2 text-text-muted hover:text-orange"
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                  </a>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {previewResource && (
+                          <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0C0B0A]">
+                            <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5 text-xs">
+                              <span className="font-semibold text-cream">{previewResource.title}</span>
+                              <a
+                                href={previewResource.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-orange hover:underline"
+                              >
+                                Open full file <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </div>
+                            <iframe
+                              title={previewResource.title}
+                              src={previewResource.url}
+                              className="h-[520px] w-full bg-white"
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
                 {tab === "qa" && (
                   <LmsLessonDiscussions
                     key={activeLesson.id}
@@ -511,41 +781,6 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
                     lessonTitle={activeLesson.title}
                     signedIn={!!session}
                   />
-                )}
-
-                {tab === "resources" && (
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="font-serif text-xl text-cream">Lesson Resources &amp; Downloads</h3>
-                      <p className="text-xs text-text-muted">Reference repositories, slides, datasets, and reading materials.</p>
-                    </div>
-                    {activeLesson.resources.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-white/[0.1] p-8 text-center text-sm text-text-muted">
-                        <FolderDown className="mx-auto mb-2 h-6 w-6 text-orange/70" />
-                        No external attachments have been added to this lesson yet.
-                      </div>
-                    ) : (
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {activeLesson.resources.map((res, i) => (
-                          <a
-                            key={i}
-                            href={res.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0E0D0C] p-4 hover:border-orange/45 transition-colors"
-                          >
-                            <div className="min-w-0">
-                              <span className="rounded-full border border-orange/30 bg-orange/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-orange">
-                                {res.kind}
-                              </span>
-                              <p className="mt-1.5 truncate text-sm font-semibold text-cream">{res.title}</p>
-                            </div>
-                            <ExternalLink className="h-4 w-4 shrink-0 text-text-muted" />
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
                 )}
 
                 {tab === "quiz" && (
@@ -602,7 +837,10 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
         {sidebarOpen && (
           <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-24 rounded-2xl border border-white/[0.08] bg-[#141210] p-4 space-y-4">
             <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-              <h2 className="font-serif text-lg text-cream">Course Content</h2>
+              <div className="flex items-center gap-2">
+                <Layers className="h-4 w-4 text-orange" />
+                <h2 className="font-serif text-lg text-cream">Course Content</h2>
+              </div>
               <span className="text-[11px] text-text-muted tabular-nums">
                 {course.completedLessons}/{course.totalLessons}
               </span>
@@ -619,6 +857,17 @@ export function LmsCoursePlayer({ initialData }: { initialData: LmsCoursePlayerD
           </aside>
         )}
       </div>
+
+      <PasswordUnlockModal
+        courseId={course.id}
+        classTitle={course.title}
+        isOpen={unlockOpen}
+        onClose={() => setUnlockOpen(false)}
+        onUnlocked={() => {
+          setUnlockOpen(false);
+          reloadCourse(activeLesson?.id);
+        }}
+      />
     </div>
   );
 }

@@ -11,19 +11,19 @@ export interface NavLink {
 export const NAV_LINKS: NavLink[] = [
   { href: "/", label: "Home" },
   { href: "/paths", label: "Paths" },
-  { href: "/lms", label: "LMS" },
-  { href: "/courses", label: "Courses" },
+  { href: "/courses", label: "Learn" },
   { href: "/projects", label: "Projects" },
   { href: "/labs", label: "AI Labs" },
+  { href: "/instructors", label: "Instructors" },
   { href: "/practice", label: "Practice" },
   { href: "/progress", label: "Progress" },
 ];
 
 /** Secondary links, shown in the mobile menu and the account area. */
 export const SECONDARY_LINKS: NavLink[] = [
-  { href: "/instructors", label: "Instructors" },
   { href: "/bootcamp", label: "Bootcamp" },
   { href: "/mentorship", label: "Mentorship" },
+  { href: "/instructors", label: "Instructors" },
   { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },

@@ -83,15 +83,15 @@ export function LmsCourseCard({
         return;
       }
       onEnrolled?.();
-      router.push(`/lms/learn/${course.id}`);
+      router.push(`/lms/course/${course.id}`);
     } finally {
       setBusy(null);
     }
   }
 
   const playerHref = course.lastLessonId
-    ? `/lms/learn/${course.id}?lesson=${course.lastLessonId}`
-    : `/lms/learn/${course.id}`;
+    ? `/lms/course/${course.id}?lesson=${course.lastLessonId}`
+    : `/lms/course/${course.id}`;
 
   return (
     <>
@@ -219,10 +219,10 @@ export function LmsCourseCard({
             </button>
           )}
           <Link
-            href={`/lms/courses/${course.id}`}
+            href={`/lms/course/${course.id}`}
             className="rounded-full border border-cream/20 bg-white/[0.02] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-cream hover:bg-cream/10 transition-colors"
           >
-            Details
+            Open Player
           </Link>
         </div>
       </article>
@@ -235,7 +235,7 @@ export function LmsCourseCard({
         onUnlocked={() => {
           setUnlockOpen(false);
           onEnrolled?.();
-          router.push(`/lms/learn/${course.id}`);
+          router.push(`/lms/course/${course.id}`);
         }}
       />
     </>

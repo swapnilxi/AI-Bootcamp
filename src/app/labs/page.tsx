@@ -45,7 +45,7 @@ export default async function LabsPage() {
           {labs.map((lab) => (
             <CatalogueCard
               key={lab.id}
-              href={`/labs/${lab.slug}`}
+              href={`/lms/lab/${lab.slug}`}
               title={lab.title}
               summary={lab.summary}
               pills={

@@ -213,10 +213,10 @@ export function LmsCreatorStudio({ initialData }: { initialData: LmsCoursePlayer
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/lms/learn/${courseId}`}
+            href={`/lms/course/${courseId}`}
             className="inline-flex items-center gap-1.5 rounded-full border border-cream/20 bg-white/[0.02] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-cream hover:bg-cream/10"
           >
-            Preview Player
+            Open in LMS Player
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
           <Link
@@ -368,7 +368,7 @@ export function LmsCreatorStudio({ initialData }: { initialData: LmsCoursePlayer
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="min-w-0 flex-1">
                               <Link
-                                href={`/lms/learn/${courseId}?lesson=${lesson.id}`}
+                                href={`/lms/course/${courseId}?lesson=${lesson.id}`}
                                 className="text-sm font-medium text-cream hover:text-orange transition-colors"
                               >
                                 {lesson.title}

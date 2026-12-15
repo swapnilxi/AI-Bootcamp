@@ -566,7 +566,7 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
                       Manage Studio
                     </Link>
                     <Link
-                      href={`/lms/learn/${c.id}`}
+                      href={`/lms/course/${c.id}`}
                       className="rounded-full border border-cream/20 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-cream hover:bg-cream/10"
                     >
                       Player
