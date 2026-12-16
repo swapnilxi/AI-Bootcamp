@@ -1,1 +1,1 @@
-export { POST, DELETE } from "@/features/courses/server/routes/lesson-progress";
+export { POST, PUT, PATCH, DELETE } from "@/features/courses/server/routes/lesson-progress";

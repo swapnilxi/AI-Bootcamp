@@ -7,6 +7,11 @@ export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
+    if (pathname === "/lms" || pathname.startsWith("/lms/")) {
+      const headers = new Headers(req.headers);
+      headers.set("x-lms-return", pathname + req.nextUrl.search);
+      return NextResponse.next({ request: { headers } });
+    }
     const userRole = (token?.role as RoleType) || "USER";
 
     // Super Admin routes
@@ -80,6 +85,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/profile/:path*",
+    "/lms/:path*",
     "/courses/new",
     "/courses/:id/edit",
   ],

@@ -298,6 +298,10 @@ async function seedCourses(
             summary: l.summary,
             objective: l.objective,
             content: l.content,
+            lessonType: l.lessonType ?? (l.videoUrl ? "VIDEO" : "ARTICLE"),
+            videoUrl: l.videoUrl ?? null,
+            resources: l.resources ?? [],
+            assignmentPrompt: l.assignmentPrompt ?? null,
             difficulty: l.difficulty,
             estimatedMinutes: l.estimatedMinutes,
             durationMinutes: l.estimatedMinutes,
@@ -316,6 +320,24 @@ async function seedCourses(
           if (!skillId) continue;
           await prisma.lessonSkill.create({ data: { lessonId: lesson.id, skillId } });
         }
+
+        if (l.quizQuestions && l.quizQuestions.length > 0) {
+          for (const q of l.quizQuestions) {
+            await prisma.practiceQuestion.create({
+              data: {
+                kind: "CONCEPT",
+                difficulty: l.difficulty,
+                prompt: q.prompt,
+                options: q.options,
+                answer: q.answer,
+                explanation: q.explanation,
+                courseId: course.id,
+                lessonId: lesson.id,
+                status: "PUBLISHED",
+              },
+            });
+          }
+        }
       }
     }
   }
@@ -327,8 +349,8 @@ async function seedPractice(skillIds: Map<string, string>) {
   // The practice bank has no natural key, so it is rebuilt each run. Attempts
   // cascade from questions, which is correct for a seed: a reseeded bank has no
   // meaningful history.
-  await prisma.practiceAttempt.deleteMany({});
-  await prisma.practiceQuestion.deleteMany({});
+  await prisma.practiceAttempt.deleteMany({ where: { question: { lessonId: null } } });
+  await prisma.practiceQuestion.deleteMany({ where: { lessonId: null } });
 
   for (const q of PRACTICE) {
     await prisma.practiceQuestion.create({

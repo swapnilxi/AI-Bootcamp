@@ -71,8 +71,22 @@ export interface LmsCertificateSummary {
   issuedAt: string;
 }
 
+export interface LmsWorkspaceCardData {
+  id: string;
+  title: string;
+  href: string;
+  status: string;
+}
+
 export interface LmsPortalData {
   signedIn: boolean;
+  myPaths: LmsWorkspaceCardData[];
+  myProjects: LmsWorkspaceCardData[];
+  mySimulations: LmsWorkspaceCardData[];
+  trackCertificates: { code: string; title: string; issuedAt: string }[];
+  learningMinutes: number;
+  canReview: boolean;
+  workspaceNext: { title: string; reason: string; href: string; kind: "path" | "project" | "simulation" } | null;
   user: {
     id: string;
     name: string | null;
@@ -124,6 +138,7 @@ export interface LmsLessonOutlineItem {
   order: number;
   isPreview: boolean;
   hasVideo: boolean;
+  lessonType: string;
   isAccessible: boolean;
   isCompleted: boolean;
   approvalStatus: string;
@@ -161,6 +176,16 @@ export interface LmsLessonDetail {
   interactivity: InteractivityOptions | undefined;
   authorName: string | null;
   showAuthor: boolean;
+  lessonType: string;
+  assignmentPrompt: string | null;
+  lastPositionSec: number;
+  positionUpdatedAt?: string | null;
+  assignmentSubmission: {
+    id: string;
+    content: string;
+    repoUrl: string | null;
+    submittedAt: string;
+  } | null;
 }
 
 export interface LmsNoteItem {

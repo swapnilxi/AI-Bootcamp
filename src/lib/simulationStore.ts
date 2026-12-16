@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore, useCallback } from "react";
+import { useSyncExternalStore, useCallback, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import {
   COMPANY_SIMULATIONS,
   type CompanySimulationProject,
@@ -28,6 +29,8 @@ function notify() {
  */
 let memoryStore: CompanySimulationProject[] = [...COMPANY_SIMULATIONS];
 let isHydrated = false;
+let identity: string | null | undefined;
+let refreshVersion = 0;
 
 function loadFromStorage(): CompanySimulationProject[] {
   if (typeof window === "undefined") return COMPANY_SIMULATIONS;
@@ -83,32 +86,45 @@ function initStoreIfNeeded() {
     memoryStore = loadFromStorage();
     isHydrated = true;
 
-    // Fetch server simulations in background and merge
-    fetch("/api/simulations")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.simulations && Array.isArray(data.simulations)) {
-          const merged = [...memoryStore];
-          for (const simulation of data.simulations) {
-            if (!merged.some((project) => project.id === simulation.id || project.slug === simulation.slug)) {
-              merged.push(simulation);
-            }
-          }
-          if (merged.length > memoryStore.length) {
-            memoryStore = merged;
-            saveToStorage(memoryStore);
-            notify();
-          }
-        }
-      })
-      .catch(() => {});
+    void refresh();
   }
+}
+
+async function refresh() {
+  const version = ++refreshVersion;
+  try {
+    const response = await fetch("/api/simulations");
+    if (!response.ok || version !== refreshVersion) return;
+    const { simulations, signedIn } = await response.json() as { simulations: CompanySimulationProject[]; signedIn: boolean };
+    if (version !== refreshVersion) return;
+    const local = signedIn ? [] : loadFromStorage();
+    memoryStore = simulations.map((project) => {
+      const saved = local.find((item) => item.slug === project.slug);
+      return saved ? { ...project, notes: saved.notes, tasks: project.tasks.map((task) => ({ ...task, completed: !!saved.tasks.find((item) => item.id === task.id)?.completed })) } : project;
+    });
+    if (!signedIn) memoryStore.push(...local.filter((item) => !memoryStore.some((project) => project.slug === item.slug)));
+    notify();
+  } catch {
+    // Keep the last successful view when the network is unavailable.
+  }
+}
+
+function useSimulationIdentity() {
+  const { data, status } = useSession();
+  const userId = data?.user?.id ?? null;
+  useEffect(() => {
+    if (status === "loading" || identity === userId) return;
+    identity = userId;
+    memoryStore = userId ? COMPANY_SIMULATIONS : loadFromStorage();
+    notify();
+    void refresh();
+  }, [status, userId]);
 }
 
 // Listen to other tabs/windows updating localStorage
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key === STORAGE_KEY) {
+    if (e.key === STORAGE_KEY && !identity) {
       memoryStore = loadFromStorage();
       notify();
     }
@@ -129,46 +145,54 @@ export const simulationStore = {
     return memoryStore.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
   },
 
-  toggleTask(projectIdOrSlug: string, taskIdOrTitle: string) {
+  refresh,
+
+  async toggleTask(projectIdOrSlug: string, taskIdOrTitle: string) {
     initStoreIfNeeded();
-    memoryStore = memoryStore.map((proj) => {
-      if (proj.id !== projectIdOrSlug && proj.slug !== projectIdOrSlug) return proj;
-      const updatedTasks = proj.tasks.map((task) => {
-        if (task.id === taskIdOrTitle || task.title === taskIdOrTitle) {
-          return { ...task, completed: !task.completed };
-        }
-        return task;
-      });
-      return { ...proj, tasks: updatedTasks };
-    });
+    const project = this.getProject(projectIdOrSlug);
+    const task = project?.tasks.find((item) => item.id === taskIdOrTitle || item.title === taskIdOrTitle);
+    if (!project || !task) return false;
+    const completed = !task.completed;
+    if (identity) {
+      try {
+        const response = await fetch(`/api/simulations/${encodeURIComponent(project.slug)}/tasks`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ taskId: task.id, completed }),
+        });
+        if (!response.ok) return false;
+        await refresh();
+        return true;
+      } catch { return false; }
+    }
+    memoryStore = memoryStore.map((item) => item.slug === project.slug
+      ? { ...item, tasks: item.tasks.map((entry) => entry.id === task.id ? { ...entry, completed } : entry) }
+      : item);
     saveToStorage(memoryStore);
     notify();
-
-    if (typeof window !== "undefined") {
-      fetch(`/api/simulations/${projectIdOrSlug}/tasks`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId: taskIdOrTitle }),
-      }).catch(() => {});
-    }
+    return true;
   },
 
-  updateNotes(projectIdOrSlug: string, notes: string) {
+  async updateNotes(projectIdOrSlug: string, notes: string) {
     initStoreIfNeeded();
-    memoryStore = memoryStore.map((proj) => {
-      if (proj.id !== projectIdOrSlug && proj.slug !== projectIdOrSlug) return proj;
-      return { ...proj, notes };
-    });
+    const project = this.getProject(projectIdOrSlug);
+    if (!project) return false;
+    if (identity) {
+      try {
+        const response = await fetch(`/api/simulations/${encodeURIComponent(project.slug)}/notes`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notes }),
+        });
+        if (!response.ok) return false;
+        await refresh();
+        return true;
+      } catch { return false; }
+    }
+    memoryStore = memoryStore.map((item) => item.slug === project.slug ? { ...item, notes } : item);
     saveToStorage(memoryStore);
     notify();
-
-    if (typeof window !== "undefined") {
-      fetch(`/api/simulations/${projectIdOrSlug}/notes`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes }),
-      }).catch(() => {});
-    }
+    return true;
   },
 
   addProject(project: CompanySimulationProject) {
@@ -183,7 +207,7 @@ export const simulationStore = {
     } else {
       memoryStore = [project, ...memoryStore];
     }
-    saveToStorage(memoryStore);
+    if (!identity) saveToStorage(memoryStore);
     notify();
 
     if (typeof window !== "undefined") {
@@ -204,7 +228,7 @@ export const simulationStore = {
       if (proj.id !== projectIdOrSlug && proj.slug !== projectIdOrSlug) return proj;
       return { ...proj, ...updates };
     });
-    saveToStorage(memoryStore);
+    if (!identity) saveToStorage(memoryStore);
     notify();
   },
 
@@ -228,6 +252,7 @@ export const simulationStore = {
  * Reacts instantly to any change across paths, projects, or detail pages.
  */
 export function useCompanySimulations(companyFilter?: SimulationCompany | "ALL") {
+  useSimulationIdentity();
   const allProjects = useSyncExternalStore(
     simulationStore.subscribe,
     simulationStore.getSnapshot,
@@ -239,11 +264,11 @@ export function useCompanySimulations(companyFilter?: SimulationCompany | "ALL")
     : allProjects;
 
   const toggleTask = useCallback((projectId: string, taskId: string) => {
-    simulationStore.toggleTask(projectId, taskId);
+    return simulationStore.toggleTask(projectId, taskId);
   }, []);
 
   const updateNotes = useCallback((projectId: string, notes: string) => {
-    simulationStore.updateNotes(projectId, notes);
+    return simulationStore.updateNotes(projectId, notes);
   }, []);
 
   const updateProject = useCallback(
@@ -266,6 +291,7 @@ export function useCompanySimulations(companyFilter?: SimulationCompany | "ALL")
  * React hook for a single simulation project by id or slug.
  */
 export function useSimulationProject(idOrSlug: string) {
+  useSimulationIdentity();
   const allProjects = useSyncExternalStore(
     simulationStore.subscribe,
     simulationStore.getSnapshot,
@@ -276,14 +302,14 @@ export function useSimulationProject(idOrSlug: string) {
 
   const toggleTask = useCallback(
     (taskId: string) => {
-      if (project) simulationStore.toggleTask(project.id, taskId);
+      return project ? simulationStore.toggleTask(project.id, taskId) : Promise.resolve(false);
     },
     [project]
   );
 
   const updateNotes = useCallback(
     (notes: string) => {
-      if (project) simulationStore.updateNotes(project.id, notes);
+      return project ? simulationStore.updateNotes(project.id, notes) : Promise.resolve(false);
     },
     [project]
   );

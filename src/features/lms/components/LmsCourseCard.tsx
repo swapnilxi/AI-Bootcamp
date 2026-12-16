@@ -83,15 +83,15 @@ export function LmsCourseCard({
         return;
       }
       onEnrolled?.();
-      router.push(`/lms/course/${course.id}`);
+      router.push(`/lms/courses/${course.slug || course.id}`);
     } finally {
       setBusy(null);
     }
   }
 
   const playerHref = course.lastLessonId
-    ? `/lms/course/${course.id}?lesson=${course.lastLessonId}`
-    : `/lms/course/${course.id}`;
+    ? `/lms/courses/${course.slug || course.id}/learn/${course.lastLessonId}`
+    : `/lms/courses/${course.slug || course.id}`;
 
   return (
     <>
@@ -116,7 +116,7 @@ export function LmsCourseCard({
         </div>
 
         {/* Title & Summary */}
-        <Link href={`/lms/courses/${course.id}`} className="block space-y-2">
+        <Link href={`/lms/courses/${course.slug || course.id}`} className="block space-y-2">
           <h3 className="font-heading text-lg font-semibold tracking-tight leading-snug text-gold-metal group-hover:text-orange transition-colors">
             {course.title}
           </h3>

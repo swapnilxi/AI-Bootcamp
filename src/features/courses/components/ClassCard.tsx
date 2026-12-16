@@ -120,7 +120,7 @@ export function ClassCard({ classItem, userRole }: ClassCardProps) {
       }
 
       setEnrolled(true);
-      router.push(`/lms/course/${classItem.id}`);
+      router.push(`/lms/courses/${classItem.slug || classItem.id}`);
     } catch {
       setErrorMsg("An unexpected error occurred");
     } finally {
@@ -146,7 +146,7 @@ export function ClassCard({ classItem, userRole }: ClassCardProps) {
         onClick={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest("button") || target.closest("a")) return;
-          router.push(`/lms/course/${classItem.id}`);
+          router.push(`/lms/courses/${classItem.slug || classItem.id}`);
         }}
         className="editorial-card group relative flex h-full cursor-pointer flex-col rounded-2xl p-6 sm:p-8 transition-all duration-300 hover:border-gold/50"
       >
@@ -185,7 +185,7 @@ export function ClassCard({ classItem, userRole }: ClassCardProps) {
         </div>
 
         {/* Title */}
-        <Link href={`/lms/course/${classItem.id}`} className="block">
+        <Link href={`/lms/courses/${classItem.slug || classItem.id}`} className="block">
           <h3 className="mb-3 line-clamp-2 font-serif text-[1.6rem] font-medium leading-snug text-ink transition-colors group-hover:text-gold">
             {classItem.title}
           </h3>
@@ -255,7 +255,7 @@ export function ClassCard({ classItem, userRole }: ClassCardProps) {
 
         {/* Actions */}
         <div className="mt-6 flex items-center gap-3">
-          <Link href={`/lms/course/${classItem.id}`} className={ctaGhost}>
+          <Link href={`/lms/courses/${classItem.slug || classItem.id}`} className={ctaGhost}>
             <span>Curriculum</span>
             <ChevronRight className="h-4 w-4 text-ink/50" />
           </Link>
@@ -269,7 +269,7 @@ export function ClassCard({ classItem, userRole }: ClassCardProps) {
               <span>Manage</span>
             </Link>
           ) : enrolled ? (
-            <Link href={`/lms/course/${classItem.id}`} className={ctaPrimary}>
+            <Link href={`/lms/courses/${classItem.slug || classItem.id}`} className={ctaPrimary}>
               {progressPct > 0 ? "Continue" : "Open in LMS"}
             </Link>
           ) : classItem.isPasswordProtected ? (
@@ -302,7 +302,7 @@ export function ClassCard({ classItem, userRole }: ClassCardProps) {
         classTitle={classItem.title}
         onUnlocked={() => {
           setEnrolled(true);
-          router.push(`/lms/course/${classItem.id}`);
+          router.push(`/lms/courses/${classItem.slug || classItem.id}`);
         }}
       />
     </>

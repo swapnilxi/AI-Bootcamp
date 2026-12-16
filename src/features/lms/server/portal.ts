@@ -4,7 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { isAdminRole } from "@/lib/roles";
 import { getLearnerSnapshot } from "@/lib/learning/progress";
 import { parseInteractivity, type LessonVariants } from "@/lib/lessons/shared";
-import { resolveCourseAndAccess, touchEnrollmentResume } from "./access";
+import { resolveCourseAndAccess } from "./access";
+import { lmsLinks } from "../links";
+import { lessonTotals, resumeLesson } from "../progress";
+import { getLearnerWorkspaces } from "./learner-workspaces";
+import { currentStreak } from "./learning-day";
 import type {
   LessonResource,
   LmsCourseAnalytics,
@@ -37,7 +41,7 @@ export async function getLmsPortalData(session: Session | null): Promise<LmsPort
   const userRole = session?.user?.role || "USER";
   const isAdmin = isAdminRole(userRole);
 
-  const [snap, courses, enrollments, progressRows, reviews, certificates, bookmarks, upcomingEvents, userRow] =
+  const [snap, courses, enrollments, progressRows, reviews, certificates, bookmarks, upcomingEvents, userRow, workspaces] =
     await Promise.all([
       getLearnerSnapshot(userId),
       prisma.course.findMany({
@@ -70,7 +74,7 @@ export async function getLmsPortalData(session: Session | null): Promise<LmsPort
         : Promise.resolve([]),
       userId
         ? prisma.lessonProgress.findMany({
-            where: { userId },
+            where: { userId, completedAt: { not: null } },
             select: { lessonId: true },
           })
         : Promise.resolve([]),
@@ -102,9 +106,10 @@ export async function getLmsPortalData(session: Session | null): Promise<LmsPort
       userId
         ? prisma.user.findUnique({
             where: { id: userId },
-            select: { id: true, name: true, role: true, xp: true, streakDays: true },
+            select: { id: true, name: true, role: true, xp: true, streakDays: true, lastActiveOn: true },
           })
         : Promise.resolve(null),
+      getLearnerWorkspaces(session),
     ]);
 
   const completedSet = new Set(progressRows.map((p) => p.lessonId));
@@ -125,15 +130,11 @@ export async function getLmsPortalData(session: Session | null): Promise<LmsPort
     const enroll = enrollmentMap.get(c.id);
     const totalLessons = c.lessons.length;
     const completedLessons = c.lessons.filter((l) => completedSet.has(l.id)).length;
-    const progressPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+    const progressPct = lessonTotals(totalLessons, completedLessons).percent;
     const ratingInfo = reviewMap.get(c.id);
     const cert = certByCourse.get(c.id);
 
-    const resumeTarget =
-      (enroll?.lastLessonId && c.lessons.find((l) => l.id === enroll.lastLessonId)) ||
-      c.lessons.find((l) => !completedSet.has(l.id)) ||
-      c.lessons[0] ||
-      null;
+    const resumeTarget = resumeLesson(c.lessons, completedSet, enroll?.lastLessonId) ?? null;
 
     const card: LmsCourseCardData = {
       id: c.id,
@@ -184,13 +185,23 @@ export async function getLmsPortalData(session: Session | null): Promise<LmsPort
     : [];
 
   const continueLearning =
-    enrolledCourses.find((c) => c.progressPct < 100 && c.lessonCount > 0) ?? enrolledCourses[0] ?? null;
+    enrolledCourses.find((c) => c.completedLessons < c.lessonCount) ?? null;
 
   const completedCoursesCount = enrolledCourses.filter(
     (c) => c.lessonCount > 0 && c.completedLessons >= c.lessonCount
   ).length;
 
+  const workspaceNext = workspaces.workspaceNext;
+  const recommended = workspaceNext?.kind === "path" || (!continueLearning && workspaceNext) ? {
+    label: workspaceNext.title, reason: workspaceNext.reason, href: workspaceNext.href,
+  } : continueLearning ? {
+    label: continueLearning.title,
+    reason: continueLearning.lastLessonTitle ? `Next lesson · ${continueLearning.lastLessonTitle}` : `Resume your course`,
+    href: lmsLinks.course(continueLearning.slug, continueLearning.lastLessonId),
+  } : snap.nextAction;
+
   return {
+    ...workspaces,
     signedIn: !!userRow,
     user: userRow
       ? {
@@ -198,30 +209,20 @@ export async function getLmsPortalData(session: Session | null): Promise<LmsPort
           name: userRow.name,
           role: userRow.role,
           xp: userRow.xp,
-          streakDays: userRow.streakDays,
+          streakDays: currentStreak(userRow.streakDays, userRow.lastActiveOn),
         }
       : null,
     stats: {
       enrolledCount: enrolledCourses.length,
       completedCoursesCount,
       lessonsCompleted: snap.lessonsCompleted,
-      certificatesCount: certificates.length,
+      certificatesCount: certificates.length + workspaces.trackCertificates.length,
       practiceAccuracy: snap.practiceAccuracy,
       masteredSkills: snap.mastered,
       totalSkills: snap.skills.length,
     },
     continueLearning,
-    nextAction: {
-      label: continueLearning
-        ? `Resume ${continueLearning.title}`
-        : snap.nextAction.label,
-      reason: continueLearning
-        ? `${continueLearning.completedLessons} of ${continueLearning.lessonCount} lessons completed (${continueLearning.progressPct}%).`
-        : snap.nextAction.reason,
-      href: continueLearning
-        ? `/lms/course/${continueLearning.id}${continueLearning.lastLessonId ? `?lesson=${continueLearning.lastLessonId}` : ""}`
-        : snap.nextAction.href,
-    },
+    nextAction: recommended,
     enrolledCourses,
     catalogCourses,
     teachingCourses,
@@ -276,7 +277,7 @@ export async function getCoursePlayerData(
       userId
         ? prisma.lessonProgress.findMany({
             where: { userId, lesson: { courseId: course.id } },
-            select: { lessonId: true },
+            select: { lessonId: true, completedAt: true, lastPositionSec: true, positionUpdatedAt: true },
           })
         : Promise.resolve([]),
       prisma.courseReview.findMany({
@@ -298,7 +299,8 @@ export async function getCoursePlayerData(
       prisma.enrollment.count({ where: { courseId: course.id } }),
     ]);
 
-  const completedSet = new Set(progressRows.map((p) => p.lessonId));
+  const completedSet = new Set(progressRows.filter((p) => p.completedAt !== null).map((p) => p.lessonId));
+  const positionMap = new Map(progressRows.map((p) => [p.lessonId, p]));
 
   const toOutline = (l: (typeof dbLessons)[number]): LmsLessonOutlineItem => {
     const isApproved = l.approvalStatus === "APPROVED";
@@ -313,6 +315,7 @@ export async function getCoursePlayerData(
       order: l.order,
       isPreview: l.isPreview,
       hasVideo: !!l.videoUrl,
+      lessonType: l.lessonType || (l.videoUrl ? "VIDEO" : "ARTICLE"),
       isAccessible,
       isCompleted: completedSet.has(l.id),
       approvalStatus: l.approvalStatus,
@@ -346,19 +349,12 @@ export async function getCoursePlayerData(
 
   let targetOutline: LmsLessonOutlineItem | null = null;
   if (requestedLessonId) {
-    const found = flatOutline.find((l) => l.id === requestedLessonId);
-    if (found && found.isAccessible) targetOutline = found;
+    const found = flatOutline.find((lesson) => lesson.id === requestedLessonId);
+    if (!found) return { ok: false, status: 404, error: "Lesson not found" };
+    if (!found.isAccessible) return { ok: false, status: 403, error: "Enroll in the course to open this lesson." };
+    targetOutline = found;
   }
-  if (!targetOutline && enrollment?.lastLessonId) {
-    const found = flatOutline.find((l) => l.id === enrollment.lastLessonId);
-    if (found && found.isAccessible) targetOutline = found;
-  }
-  if (!targetOutline) {
-    targetOutline =
-      flatOutline.find((l) => l.isAccessible && !l.isCompleted) ||
-      flatOutline.find((l) => l.isAccessible) ||
-      null;
-  }
+  if (!targetOutline) targetOutline = resumeLesson(flatOutline.filter((lesson) => lesson.isAccessible), completedSet, enrollment?.lastLessonId) ?? null;
 
   let activeLesson: LmsLessonDetail | null = null;
   let prevLessonId: string | null = null;
@@ -371,9 +367,12 @@ export async function getCoursePlayerData(
 
     const raw = flatDbById.get(targetOutline.id);
     if (raw) {
-      if (userId && access.isEnrolled) {
-        await touchEnrollmentResume(userId, course.id, raw.id).catch(() => {});
-      }
+      const assignmentRow = userId
+        ? await prisma.lessonAssignmentSubmission.findUnique({
+            where: { userId_lessonId: { userId, lessonId: raw.id } },
+          })
+        : null;
+
       activeLesson = {
         id: raw.id,
         courseId: raw.courseId,
@@ -398,13 +397,25 @@ export async function getCoursePlayerData(
         interactivity: parseInteractivity(raw.interactivity),
         authorName: raw.author?.name ?? course.instructor?.name ?? null,
         showAuthor: raw.showAuthor,
+        lessonType: raw.lessonType || (raw.videoUrl ? "VIDEO" : "ARTICLE"),
+        assignmentPrompt: raw.assignmentPrompt ?? null,
+        lastPositionSec: positionMap.get(raw.id)?.lastPositionSec ?? 0,
+        positionUpdatedAt: positionMap.get(raw.id)?.positionUpdatedAt?.toISOString() ?? null,
+        assignmentSubmission: assignmentRow
+          ? {
+              id: assignmentRow.id,
+              content: assignmentRow.content,
+              repoUrl: assignmentRow.repoUrl,
+              submittedAt: assignmentRow.submittedAt.toISOString(),
+            }
+          : null,
       };
     }
   }
 
   const totalLessons = flatOutline.length;
   const completedLessons = flatOutline.filter((l) => l.isCompleted).length;
-  const progressPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  const progressPct = lessonTotals(totalLessons, completedLessons).percent;
 
   const ratingSum = reviews.reduce((s, r) => s + r.rating, 0);
   const ratingAvg = reviews.length > 0 ? Math.round((ratingSum / reviews.length) * 10) / 10 : 0;
@@ -513,7 +524,7 @@ export async function getCourseAnalyticsData(courseId: string): Promise<LmsCours
     }),
     prisma.lessonProgress.groupBy({
       by: ["userId"],
-      where: { lesson: { courseId } },
+      where: { lesson: { courseId }, completedAt: { not: null } },
       _count: { lessonId: true },
     }),
   ]);

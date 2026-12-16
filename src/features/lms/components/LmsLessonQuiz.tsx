@@ -5,15 +5,20 @@ import { Award, CheckCircle2, HelpCircle, RotateCcw, Sparkles, XCircle } from "l
 import { LMS_ROUTES } from "../routes";
 import type { LmsQuizAttemptSummary, LmsQuizQuestion } from "../types";
 
+type PlayableQuestion = Pick<LmsQuizQuestion, "question" | "options"> & Partial<Pick<LmsQuizQuestion, "answerIndex" | "explanation">> & { id?: string };
+
 export function LmsLessonQuiz({
   lessonId,
   signedIn,
+  onPassed,
 }: {
   lessonId: string;
   signedIn: boolean;
+  onPassed?: () => void;
 }) {
   const [attempts, setAttempts] = useState<LmsQuizAttemptSummary[]>([]);
-  const [questions, setQuestions] = useState<LmsQuizQuestion[] | null>(null);
+  const [authoredQuestions, setAuthoredQuestions] = useState<PlayableQuestion[] | null>(null);
+  const [questions, setQuestions] = useState<PlayableQuestion[] | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState<LmsQuizAttemptSummary | null>(null);
   const [loading, setLoading] = useState(false);
@@ -27,6 +32,7 @@ export function LmsLessonQuiz({
         const data = await res.json();
         setAttempts(data.attempts || []);
         if (Array.isArray(data.authoredQuestions) && data.authoredQuestions.length > 0) {
+          setAuthoredQuestions(data.authoredQuestions);
           setQuestions(data.authoredQuestions);
         }
       }
@@ -40,10 +46,14 @@ export function LmsLessonQuiz({
   }, [loadHistory]);
 
   async function startQuiz() {
-    setLoading(true);
     setError(null);
     setAnswers({});
     setSubmitted(null);
+    if (authoredQuestions && authoredQuestions.length > 0) {
+      setQuestions(authoredQuestions);
+      return;
+    }
+    setLoading(true);
     try {
       const res = await fetch(LMS_ROUTES.quiz(lessonId), {
         method: "POST",
@@ -54,6 +64,7 @@ export function LmsLessonQuiz({
       if (!res.ok) {
         throw new Error(data.error || "Could not prepare quiz");
       }
+      if (data.source === "authored") setAuthoredQuestions(data.questions);
       setQuestions(data.questions || []);
     } catch (err) {
       setError((err as Error).message);
@@ -71,14 +82,18 @@ export function LmsLessonQuiz({
       const res = await fetch(LMS_ROUTES.quiz(lessonId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questions, answers: answerArray }),
+        body: JSON.stringify(authoredQuestions ? { questionIds: questions.map((question) => question.id), answers: answerArray } : { questions, answers: answerArray }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || "Failed to grade quiz");
       }
+      if (Array.isArray(data.review)) setQuestions(data.review);
       setSubmitted(data.attempt);
       setAttempts((prev) => [data.attempt, ...prev]);
+      if (data.attempt?.passed) {
+        onPassed?.();
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {

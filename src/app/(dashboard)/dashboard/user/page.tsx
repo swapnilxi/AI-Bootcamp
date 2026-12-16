@@ -52,7 +52,7 @@ export default async function UserDashboardPage() {
   const completedByCourse = userId
     ? await prisma.lessonProgress.groupBy({
         by: ["lessonId"],
-        where: { userId },
+        where: { userId, completedAt: { not: null } },
       })
     : [];
   const completedLessonIds = new Set(completedByCourse.map((p) => p.lessonId));

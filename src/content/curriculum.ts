@@ -226,6 +226,11 @@ export interface LessonSeed {
   summary: string;
   objective: string;
   content: string;
+  lessonType?: "VIDEO" | "ARTICLE" | "RESOURCE" | "QUIZ" | "ASSIGNMENT";
+  videoUrl?: string;
+  resources?: { title: string; url: string; kind: "pdf" | "link" | "repo" | "slides" | "dataset" | "docs" }[];
+  assignmentPrompt?: string;
+  quizQuestions?: { prompt: string; options: string[]; answer: string; explanation: string }[];
   difficulty: DifficultyName;
   estimatedMinutes: number;
   keyTakeaways: string[];
@@ -278,13 +283,35 @@ export const COURSES: CourseSeed[] = [
     skills: ["python-for-ai"],
     modules: [
       {
-        title: "Foundations",
-        summary: "The language features that matter for AI work, and the ones that do not.",
+        title: "Typed Python & Data Contracts",
+        summary: "The language features that catch shape and schema bugs at the boundary before training or inference.",
         lessons: [
+          {
+            title: "Welcome & Why Typed AI Pipelines Matter",
+            summary: "A short walkthrough of how production AI teams structure typed Python codebases.",
+            objective: "Understand why boundary validation and explicit data contracts prevent silent failures in AI pipelines.",
+            lessonType: "VIDEO",
+            videoUrl: "/videos/python-for-ai-intro.mp4",
+            content:
+              "In production AI systems, bugs rarely crash immediately with a clean stack trace. Instead, an unexpected null field or mismatched embedding dimension silently degrades retrieval quality or corrupts a batch evaluation.\n\nIn this opening walkthrough, we establish the core engineering discipline for the course: validate external data at the boundary with Pydantic, keep internal records immutable with dataclasses, and make tensor shapes explicit before running expensive compute.",
+            difficulty: "BEGINNER",
+            estimatedMinutes: 10,
+            keyTakeaways: [
+              "Silent shape and schema bugs are the #1 time sink in AI engineering",
+              "Separate boundary validation (Pydantic) from internal computation (dataclasses & NumPy)",
+              "Fail loudly at ingestion time rather than 40 minutes into a run",
+            ],
+            commonMistakes: [
+              "Passing untyped dictionaries across 4+ pipeline stages",
+              "Catching broad Exceptions during data loading and continuing with partial records",
+            ],
+            skills: ["python-for-ai"],
+          },
           {
             title: "Types, Dataclasses and Pydantic",
             summary: "Make the shape of your data explicit so errors surface at the boundary, not in training.",
             objective: "Model an AI pipeline's inputs and outputs with types that fail loudly and early.",
+            lessonType: "ARTICLE",
             content:
               "Untyped Python is where AI pipelines go to die quietly. A malformed record flows through three transforms and surfaces as a shape mismatch in a loss function, forty minutes into a training run.\n\nThe fix is to make shape explicit at the boundary. `dataclass` gives you a typed record with almost no ceremony. Pydantic goes further and validates at construction, which is what you want wherever data arrives from outside your process — an API response, a JSONL file, a model's structured output.\n\nThe rule of thumb: dataclasses for data you created, Pydantic for data you received.",
             difficulty: "BEGINNER",
@@ -303,24 +330,194 @@ export const COURSES: CourseSeed[] = [
             skills: ["python-for-ai"],
           },
           {
-            title: "Vectorisation and the NumPy Mental Model",
-            summary: "Why the loop you just wrote is 200× slower than the array operation that replaces it.",
-            objective: "Recognise loop-shaped code and rewrite it as array operations.",
+            title: "Production Python for AI Reference Sheet (PDF)",
+            summary: "Downloadable engineering cheatsheet covering Pydantic boundaries, NumPy broadcasting, and async semaphores.",
+            objective: "Use the quick-reference cheatsheet when structuring new AI ingestion and serving modules.",
+            lessonType: "RESOURCE",
+            resources: [
+              {
+                title: "Python for AI Production Cheatsheet (PDF)",
+                url: "/resources/python-for-ai-cheatsheet.pdf",
+                kind: "pdf",
+              },
+            ],
             content:
-              "NumPy is not 'Python lists but faster'. It is a different execution model: you describe an operation over a whole array and it runs in compiled code, once, over contiguous memory.\n\nThe cost of a Python loop is not arithmetic, it is interpreter overhead per element — attribute lookups, bounds checks, boxing. Vectorising removes the per-element interpreter cost entirely.\n\nBroadcasting is the part people skip and then fight for months. The rule is mechanical: align shapes from the right, and a dimension is compatible if it matches or is 1.",
+              "Keep this one-page reference open while building your AI pipelines. It summarizes the three core patterns covered in this course:\n\n1. Boundary validation with Pydantic v2\n2. Vectorized matrix operations and shape assertions in NumPy\n3. Bounded concurrency with asyncio.Semaphore and exponential backoff for LLM API calls.",
             difficulty: "BEGINNER",
-            estimatedMinutes: 22,
+            estimatedMinutes: 8,
+            keyTakeaways: [
+              "Always assert array shapes immediately after loading or normalizing embeddings",
+              "Bound concurrent API requests with a semaphore to avoid rate-limit storms",
+            ],
+            commonMistakes: [
+              "Launching thousands of unbounded asyncio tasks against an embedding endpoint",
+            ],
+            skills: ["python-for-ai"],
+          },
+        ],
+      },
+      {
+        title: "Numerical Stack & Vectorisation",
+        summary: "Replacing Python loops with contiguous array operations and mastering broadcasting.",
+        lessons: [
+          {
+            title: "Vectorisation and the NumPy Mental Model",
+            summary: "Why the loop you just wrote is 200x slower than the array operation that replaces it.",
+            objective: "Recognise loop-shaped code and rewrite it as array operations.",
+            lessonType: "VIDEO",
+            videoUrl: "/videos/numpy-vectorisation.mp4",
+            content:
+              "NumPy is not 'Python lists but faster'. It is a different execution model: you describe an operation over a whole array and it runs in compiled code, once, over contiguous memory.\n\nThe cost of a Python loop is not arithmetic, it is interpreter overhead per element — attribute lookups, bounds checks, boxing. Vectorising removes the per-element interpreter cost entirely.",
+            difficulty: "BEGINNER",
+            estimatedMinutes: 15,
             keyTakeaways: [
               "A Python loop over an array is almost always the wrong answer",
-              "Broadcasting aligns from the rightmost dimension",
-              "Shape bugs are easier to find than slow code — assert shapes early",
+              "Contiguous memory layouts enable SIMD vector instructions in C",
             ],
             commonMistakes: [
               "Using `np.append` in a loop, which reallocates the whole array every iteration",
-              "Relying on broadcasting silently doing the right thing instead of asserting the shape you expect",
             ],
             codeExample:
               "import numpy as np\n\n# Cosine similarity of one query against 100k documents.\nq = query_vec / np.linalg.norm(query_vec)          # (768,)\nD = doc_matrix / np.linalg.norm(doc_matrix, axis=1, keepdims=True)  # (100000, 768)\nscores = D @ q                                     # (100000,) — one call\n\nassert scores.shape == (D.shape[0],)",
+            skills: ["python-for-ai"],
+          },
+          {
+            title: "Broadcasting & Cosine Similarity at Scale",
+            summary: "Aligning tensor dimensions from the right so batch normalization and similarity scoring never silently misbroadcast.",
+            objective: "Write batch-normalized cosine similarity without loops and verify shapes with explicit assertions.",
+            lessonType: "ARTICLE",
+            content:
+              "Broadcasting is the part people skip and then fight for months. The rule is mechanical: align shapes from the right, and a dimension is compatible if it matches or is 1.\n\nWhen normalizing a batch of embeddings of shape `(N, D)`, `np.linalg.norm(D_mat, axis=1)` produces shape `(N,)`. If you forget `keepdims=True`, dividing `(N, D)` by `(N,)` either fails or—worse, when `N == D`—silently broadcasts along the wrong axis! Always pass `keepdims=True` so the divisor has shape `(N, 1)`.",
+            difficulty: "BEGINNER",
+            estimatedMinutes: 16,
+            keyTakeaways: [
+              "Broadcasting aligns dimensions from the rightmost axis",
+              "Always pass `keepdims=True` when normalizing 2D embedding matrices",
+              "When N == D, missing `keepdims=True` causes silent mathematical corruption",
+            ],
+            commonMistakes: [
+              "Dividing a square matrix (D, D) by a 1D norm vector without `keepdims=True`",
+            ],
+            codeExample:
+              "norms = np.linalg.norm(embeddings, axis=1, keepdims=True)  # (N, 1)\nnormalized = embeddings / np.maximum(norms, 1e-12)         # safe against zero vectors",
+            skills: ["python-for-ai"],
+          },
+          {
+            title: "Foundations & Vectorisation Knowledge Check",
+            summary: "5-question mastery quiz testing boundary validation, NumPy broadcasting, and memory safety.",
+            objective: "Verify your grasp of typed data contracts and vectorized NumPy operations.",
+            lessonType: "QUIZ",
+            content:
+              "Complete this 5-question check to verify your understanding of Modules 1 and 2 before moving to Async Serving & Production.",
+            difficulty: "BEGINNER",
+            estimatedMinutes: 10,
+            keyTakeaways: [
+              "Score at least 60% (3/5) to pass and earn +30 XP",
+            ],
+            commonMistakes: [],
+            quizQuestions: [
+              {
+                prompt: "When should you choose Pydantic BaseModel over a standard Python dataclass?",
+                options: [
+                  "When validating untrusted external data such as API JSON or LLM outputs",
+                  "Only when writing pure C extensions",
+                  "When you want to disable all type checking at runtime",
+                  "Only for storing large 2D NumPy matrices",
+                ],
+                answer: "When validating untrusted external data such as API JSON or LLM outputs",
+                explanation: "Pydantic validates and coerces external payloads at construction time; dataclasses are ideal for trusted internal records.",
+              },
+              {
+                prompt: "Why is `np.append()` inside a Python for-loop an anti-pattern?",
+                options: [
+                  "It reallocates and copies the entire array on every iteration (O(N^2))",
+                  "It only works on string arrays",
+                  "It automatically converts floats to complex numbers",
+                  "It blocks the OS network stack",
+                ],
+                answer: "It reallocates and copies the entire array on every iteration (O(N^2))",
+                explanation: "Pre-allocating an array or collecting rows in a Python list and calling `np.array()` once avoids repeated O(N) copies.",
+              },
+              {
+                prompt: "What happens if you divide a (512, 512) embedding matrix by `np.linalg.norm(m, axis=1)` WITHOUT `keepdims=True`?",
+                options: [
+                  "It silently broadcasts along columns instead of rows because both dimensions equal 512",
+                  "NumPy raises a CompileError before running",
+                  "It returns a scalar float",
+                  "It automatically transposes the matrix twice",
+                ],
+                answer: "It silently broadcasts along columns instead of rows because both dimensions equal 512",
+                explanation: "Without `keepdims=True`, shape (512,) aligns from the right to (1, 512), dividing columns instead of rows.",
+              },
+              {
+                prompt: "In NumPy broadcasting, how are two array shapes compared?",
+                options: [
+                  "Aligned from the rightmost dimension; dimensions are compatible if equal or 1",
+                  "Aligned from the leftmost dimension only",
+                  "Arrays must always have identical shapes",
+                  "Only 1D arrays can be broadcast",
+                ],
+                answer: "Aligned from the rightmost dimension; dimensions are compatible if equal or 1",
+                explanation: "NumPy pads missing leading dimensions with 1s and checks compatibility right-to-left.",
+              },
+              {
+                prompt: "What is the primary purpose of asserting `scores.shape == (len(docs),)` after computing similarity?",
+                options: [
+                  "To catch silent broadcasting or axis bugs immediately before downstream ranking",
+                  "To speed up matrix multiplication by 10x",
+                  "To serialize the array to JSON",
+                  "To free GPU VRAM automatically",
+                ],
+                answer: "To catch silent broadcasting or axis bugs immediately before downstream ranking",
+                explanation: "Shape assertions act as cheap unit tests inside numerical pipelines.",
+              },
+            ],
+            skills: ["python-for-ai"],
+          },
+        ],
+      },
+      {
+        title: "Async Serving & Production Assignment",
+        summary: "Bounded concurrency for LLM/embedding calls and your end-to-end typed pipeline assignment.",
+        lessons: [
+          {
+            title: "Async I/O, Semaphores & Structured Retries",
+            summary: "Calling embedding and LLM endpoints concurrently without triggering rate-limit cascades.",
+            objective: "Implement bounded async batching with `asyncio.Semaphore` and exponential backoff.",
+            lessonType: "ARTICLE",
+            content:
+              "AI engineering is heavily I/O-bound: most latency comes from waiting on vector databases, object storage, and LLM APIs. `asyncio.gather` lets you run dozens of requests concurrently, but unbounded `gather` over 5,000 chunks will immediately trigger HTTP 429 rate limits.\n\nPair `asyncio.Semaphore(max_concurrency)` with jittered exponential backoff on transient 429/503 responses. That keeps throughput high while respecting provider quotas.",
+            difficulty: "INTERMEDIATE",
+            estimatedMinutes: 18,
+            keyTakeaways: [
+              "Always bound `asyncio.gather` with an `asyncio.Semaphore`",
+              "Retry only transient status codes (429, 502, 503, 504), never 400 validation errors",
+            ],
+            commonMistakes: [
+              "Retrying 400 Bad Request errors in a loop",
+              "Using `time.sleep()` inside an `async def` coroutine instead of `await asyncio.sleep()`",
+            ],
+            codeExample:
+              "import asyncio\n\nasync def embed_batch(chunks: list[str], client, limit: int = 8):\n    sem = asyncio.Semaphore(limit)\n    async def _one(text: str):\n        async with sem:\n            return await client.embed(text)\n    return await asyncio.gather(*(_one(c) for c in chunks))",
+            skills: ["python-for-ai"],
+          },
+          {
+            title: "Assignment: Build a Typed Document Ingestion Pipeline",
+            summary: "Put Pydantic validation, NumPy cosine ranking, and async batching together in a short engineering deliverable.",
+            objective: "Design and submit a typed ingestion + similarity pipeline that validates input records and asserts output shapes.",
+            lessonType: "ASSIGNMENT",
+            assignmentPrompt:
+              "Write a concise implementation plan or Python snippet (minimum 10 characters) for a document ingestion pipeline that:\n1. Validates incoming JSON records with a Pydantic `Document` model (rejecting empty text).\n2. Computes normalized embeddings and cosine similarity against a query vector using NumPy (`keepdims=True`).\n3. Bounds concurrent embedding calls with `asyncio.Semaphore(8)`.\n\nPaste your solution summary or GitHub/Gist URL below to complete the course.",
+            content:
+              "In this final assignment, you combine all three modules into one cohesive pattern. Once you submit your solution below, this lesson is marked complete and your course certificate will be generated automatically.",
+            difficulty: "INTERMEDIATE",
+            estimatedMinutes: 25,
+            keyTakeaways: [
+              "Combine Pydantic boundary validation, NumPy vectorisation, and bounded async concurrency",
+            ],
+            commonMistakes: [
+              "Forgetting to handle zero-norm vectors before dividing",
+            ],
             skills: ["python-for-ai"],
           },
         ],

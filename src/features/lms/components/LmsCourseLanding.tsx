@@ -28,7 +28,13 @@ import type { LmsCoursePlayerData } from "../types";
 import { LmsModuleCurriculum } from "./LmsModuleCurriculum";
 import { LmsCourseReviews } from "./LmsCourseReviews";
 
-export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayerData }) {
+export function LmsCourseLanding({
+  initialData,
+  pathContext,
+}: {
+  initialData: LmsCoursePlayerData;
+  pathContext?: { slug: string; title: string } | null;
+}) {
   const router = useRouter();
   const { data: session } = useSession();
   const [data, setData] = useState(initialData);
@@ -37,6 +43,14 @@ export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayer
   const [error, setError] = useState<string | null>(null);
 
   const { course, modules, reviews, announcements, userReview } = data;
+  const activePath = pathContext;
+  const pathQuery = activePath ? `?path=${encodeURIComponent(activePath.slug)}` : "";
+  const firstLessonId =
+    data.activeLesson?.id ||
+    modules.flatMap((m) => m.lessons).find((l) => l.isAccessible)?.id ||
+    modules.flatMap((m) => m.lessons)[0]?.id ||
+    "start";
+  const playerHref = `/lms/courses/${course.slug}/learn/${firstLessonId}${pathQuery}`;
   const isFree = course.price === 0;
   const isSubscriber = isSubscriberRole(session?.user?.role);
   const priceLabel = isFree ? "Free" : `$${course.price.toFixed(course.price % 1 === 0 ? 0 : 2)}`;
@@ -48,7 +62,7 @@ export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayer
       const res = await fetch(LMS_ROUTES.checkout(course.id), { method: "POST" });
       const body = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        router.push(`/login?callbackUrl=/lms/courses/${course.id}`);
+        router.push(`/login?callbackUrl=${encodeURIComponent(`/lms/courses/${course.slug}${pathQuery}`)}`);
         return;
       }
       if (!res.ok || !body.checkoutUrl) {
@@ -63,7 +77,7 @@ export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayer
 
   async function handleEnroll() {
     if (!session) {
-      router.push(`/login?callbackUrl=/lms/courses/${course.id}`);
+      router.push(`/login?callbackUrl=${encodeURIComponent(`/lms/courses/${course.slug}${pathQuery}`)}`);
       return;
     }
     if (course.isPasswordProtected && !course.unlockedWithPassword) {
@@ -90,26 +104,31 @@ export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayer
       if (refreshed.ok) {
         setData(await refreshed.json());
       }
-      router.push(`/lms/learn/${course.id}`);
+      router.push(playerHref);
     } finally {
       setEnrolling(false);
     }
   }
 
-  const playerHref = course.lastLessonId
-    ? `/lms/learn/${course.id}?lesson=${course.lastLessonId}`
-    : `/lms/learn/${course.id}`;
-
   return (
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Link
-          href="/lms"
-          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-muted hover:text-orange transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to LMS Portal
-        </Link>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+          <Link href="/lms" className="inline-flex items-center gap-1.5 hover:text-orange transition-colors">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            LMS
+          </Link>
+          {activePath && (
+            <>
+              <span className="opacity-40">/</span>
+              <Link href={`/lms/paths/${activePath.slug}`} className="hover:text-orange transition-colors">
+                {activePath.title}
+              </Link>
+            </>
+          )}
+          <span className="opacity-40">/</span>
+          <span className="text-cream truncate max-w-[220px] sm:max-w-none">{course.title}</span>
+        </nav>
         {course.canManage && (
           <div className="flex items-center gap-2">
             <Link
@@ -241,7 +260,13 @@ export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayer
                 {modules.length} sections · {course.totalLessons} lessons
               </span>
             </div>
-            <LmsModuleCurriculum courseId={course.id} modules={modules} mode="landing" />
+            <LmsModuleCurriculum
+              courseId={course.id}
+              courseSlug={course.slug}
+              pathSlug={activePath?.slug ?? null}
+              modules={modules}
+              mode="landing"
+            />
           </section>
 
           {/* Announcements */}
@@ -311,11 +336,11 @@ export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayer
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-[#0C0B0A] shadow-[0_8px_24px_-8px_rgba(249,115,22,0.5)] hover:-translate-y-0.5 transition-all"
                 >
                   <PlayCircle className="h-4 w-4" />
-                  {course.completedLessons === 0
-                    ? "Start Course Player"
-                    : course.progressPct === 100
+                  {course.progressPct === 100
                     ? "Review in Player"
-                    : "Continue Learning"}
+                    : course.lastLessonId || course.completedLessons > 0
+                    ? "Continue Learning"
+                    : "Start Course Player"}
                 </Link>
 
                 {course.certificate && (
@@ -392,7 +417,7 @@ export function LmsCourseLanding({ initialData }: { initialData: LmsCoursePlayer
         onClose={() => setUnlockOpen(false)}
         onUnlocked={() => {
           setUnlockOpen(false);
-          router.push(`/lms/learn/${course.id}`);
+          router.push(playerHref);
         }}
       />
     </div>

@@ -172,7 +172,7 @@ export async function getLearnerSnapshot(userId: string | undefined): Promise<Le
         skills: { select: { masteryPct: true, state: true, skill: { select: { slug: true } } } },
       },
     }),
-    prisma.lessonProgress.count({ where: { userId } }),
+    prisma.lessonProgress.count({ where: { userId, completedAt: { not: null } } }),
     prisma.practiceAttempt.count({ where: { userId } }),
     prisma.practiceAttempt.count({ where: { userId, isCorrect: true } }),
     prisma.projectSubmission.findMany({ where: { userId }, select: { stage: true, submittedAt: true } }),

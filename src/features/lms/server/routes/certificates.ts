@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { findIssuedCertificate } from "../issued-certificates";
 import { ensureCourseCertificate, resolveCourseAndAccess } from "../access";
 
 interface CourseParams {
@@ -57,31 +57,10 @@ export async function POST(req: Request, ctx: CourseParams) {
 export async function verifyCertificateHandler(_req: Request, { params }: CodeParams) {
   try {
     const { code } = await params;
-    const cert = await prisma.certificate.findUnique({
-      where: { code },
-      include: {
-        course: { select: { slug: true, difficulty: true, estimatedHours: true } },
-      },
-    });
-
-    if (!cert) {
-      return NextResponse.json({ error: "Certificate not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({
-      certificate: {
-        id: cert.id,
-        code: cert.code,
-        courseId: cert.courseId,
-        courseSlug: cert.course.slug,
-        courseTitle: cert.courseTitle,
-        difficulty: cert.course.difficulty,
-        estimatedHours: cert.course.estimatedHours,
-        recipientName: cert.recipientName,
-        instructorName: cert.instructorName,
-        issuedAt: cert.issuedAt.toISOString(),
-      },
-    });
+    const cert = await findIssuedCertificate(code);
+    if (!cert) return NextResponse.json({ error: "Certificate not found" }, { status: 404 });
+    const { userId: _userId, ...certificate } = cert;
+    return NextResponse.json({ certificate: { ...certificate, issuedAt: cert.issuedAt.toISOString() } });
   } catch (error) {
     console.error("Verify certificate error:", error);
     return NextResponse.json({ error: "Failed to verify certificate" }, { status: 500 });

@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, type ReactNode } from "react";
+import React, { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { LearningActivity } from "./LearningActivity";
+import { MobileCurriculum } from "./MobileCurriculum";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -41,6 +43,7 @@ export interface LmsWorkspaceShellProps {
   sidebarTitle?: string;
   sections: LmsSidebarSection[];
   activeItemId: string;
+  trackActivity?: boolean;
   children: ReactNode;
 }
 
@@ -61,9 +64,11 @@ export function LmsWorkspaceShell({
   sidebarTitle = "Modules",
   sections,
   activeItemId,
+  trackActivity = false,
   children,
 }: LmsWorkspaceShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const sidebarId = useId();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
     sections.forEach((sec, idx) => {
@@ -72,8 +77,97 @@ export function LmsWorkspaceShell({
     return init;
   });
 
+  const curriculum = (close?: () => void) => (
+    <div className="max-h-[58dvh] lg:max-h-[72vh] space-y-2.5 overflow-y-auto pr-1" data-lenis-prevent>
+      {sections.map((section) => {
+        const isOpen = openSections[section.id] ?? true;
+        return (
+          <div
+            key={section.id}
+            className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0E0D0C]"
+          >
+            <button
+              type="button"
+              onClick={() =>
+                setOpenSections((prev) => ({ ...prev, [section.id]: !isOpen }))
+              }
+              aria-expanded={isOpen}
+              className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-white/[0.03] cursor-pointer"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {isOpen ? (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-orange" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
+                )}
+                <div className="min-w-0">
+                                  <p className="truncate text-xs font-semibold text-cream">
+                    {section.title}
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
+                {section.items.length}
+              </span>
+            </button>
+
+            {isOpen && (
+              <ul className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
+                {section.items.map((item) => {
+                  const isActive = item.id === activeItemId;
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={item.href}
+                        onClick={close}
+                        aria-current={isActive ? "step" : undefined}
+                        className={`flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                          isActive
+                            ? "bg-orange/15 border-l-2 border-l-orange"
+                            : "hover:bg-white/[0.03]"
+                        }`}
+                      >
+                        {item.completed ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                        ) : isActive ? (
+                          <PlayCircle className="h-4 w-4 shrink-0 text-orange" />
+                        ) : (
+                          <Circle className="h-4 w-4 shrink-0 text-text-muted/50" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`truncate text-xs sm:text-sm ${
+                              isActive ? "font-semibold text-cream" : "text-text"
+                            }`}
+                          >
+                            {item.label}
+                          </p>
+                          {item.sublabel && (
+                            <p className="truncate text-[11px] text-text-muted">
+                              {item.sublabel}
+                            </p>
+                          )}
+                        </div>
+                        {item.durationLabel && (
+                          <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
+                            {item.durationLabel}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      {trackActivity && <LearningActivity />}
       {/* Top LMS Workspace Header */}
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#141210] px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-4">
@@ -88,7 +182,7 @@ export function LmsWorkspaceShell({
             <p className="text-[10px] font-semibold uppercase tracking-widest text-orange">
               {eyebrow}
             </p>
-            <h1 className="truncate font-heading text-base font-semibold text-cream sm:text-lg">
+            <h1 className="truncate font-serif text-xl font-medium leading-snug text-cream sm:text-2xl">
               {title}
             </h1>
           </div>
@@ -98,7 +192,7 @@ export function LmsWorkspaceShell({
           {badges}
           {typeof progressPct === "number" && (
             <div className="flex items-center gap-3 rounded-full border border-white/[0.08] bg-[#0E0D0C] px-4 py-1.5">
-              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/[0.08]">
+              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/[0.08]" role="progressbar" aria-label="Completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct}>
                 <div
                   className="h-full rounded-full bg-orange transition-[width] duration-500"
                   style={{ width: `${Math.max(0, Math.min(100, progressPct))}%` }}
@@ -115,7 +209,8 @@ export function LmsWorkspaceShell({
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.02] px-3.5 py-1.5 text-xs font-medium text-text-muted hover:border-cream/30 hover:text-cream transition-colors cursor-pointer"
+            aria-expanded={sidebarOpen} aria-controls={sidebarId} aria-label={sidebarOpen ? "Hide modules" : "Show modules"}
+            className="hidden min-h-11 items-center gap-1.5 rounded-full border border-white/[0.1] lg:inline-flex bg-white/[0.02] px-3.5 py-1.5 text-xs font-medium text-text-muted hover:border-cream/30 hover:text-cream transition-colors cursor-pointer"
           >
             {sidebarOpen ? (
               <>
@@ -129,6 +224,7 @@ export function LmsWorkspaceShell({
               </>
             )}
           </button>
+          <MobileCurriculum title={sidebarTitle}>{curriculum}</MobileCurriculum>
         </div>
       </header>
 
@@ -139,7 +235,7 @@ export function LmsWorkspaceShell({
         </div>
 
         {sidebarOpen && (
-          <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-24 rounded-2xl border border-white/[0.08] bg-[#141210] p-4 space-y-4">
+          <aside id={sidebarId} className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-24 rounded-2xl border border-white/[0.08] bg-[#141210] p-4 space-y-4">
             <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <div className="flex items-center gap-2">
                 <Layers className="h-4 w-4 text-orange" />
@@ -150,95 +246,11 @@ export function LmsWorkspaceShell({
               </span>
             </div>
 
-            <div className="max-h-[72vh] space-y-2.5 overflow-y-auto pr-1" data-lenis-prevent>
-              {sections.map((section, sIdx) => {
-                const isOpen = openSections[section.id] ?? true;
-                return (
-                  <div
-                    key={section.id}
-                    className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0E0D0C]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenSections((prev) => ({ ...prev, [section.id]: !isOpen }))
-                      }
-                      aria-expanded={isOpen}
-                      className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-white/[0.03] cursor-pointer"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        {isOpen ? (
-                          <ChevronDown className="h-4 w-4 shrink-0 text-orange" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-semibold uppercase tracking-widest text-text-muted">
-                            Section {sIdx + 1}
-                          </p>
-                          <p className="truncate text-xs font-semibold text-cream">
-                            {section.title}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
-                        {section.items.length}
-                      </span>
-                    </button>
-
-                    {isOpen && (
-                      <ul className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
-                        {section.items.map((item) => {
-                          const isActive = item.id === activeItemId;
-                          return (
-                            <li key={item.id}>
-                              <Link
-                                href={item.href}
-                                className={`flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-                                  isActive
-                                    ? "bg-orange/15 border-l-2 border-l-orange"
-                                    : "hover:bg-white/[0.03]"
-                                }`}
-                              >
-                                {item.completed ? (
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                                ) : isActive ? (
-                                  <PlayCircle className="h-4 w-4 shrink-0 text-orange" />
-                                ) : (
-                                  <Circle className="h-4 w-4 shrink-0 text-text-muted/50" />
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <p
-                                    className={`truncate text-xs sm:text-sm ${
-                                      isActive ? "font-semibold text-cream" : "text-text"
-                                    }`}
-                                  >
-                                    {item.label}
-                                  </p>
-                                  {item.sublabel && (
-                                    <p className="truncate text-[11px] text-text-muted">
-                                      {item.sublabel}
-                                    </p>
-                                  )}
-                                </div>
-                                {item.durationLabel && (
-                                  <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
-                                    {item.durationLabel}
-                                  </span>
-                                )}
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            {curriculum()}
           </aside>
         )}
       </div>
+
     </div>
   );
 }

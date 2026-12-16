@@ -47,7 +47,7 @@ export function PathsOverview({ paths }: { paths: PathItem[] }) {
             <ul className="divide-y divide-black-line">
               {preview.map((path) => (
                 <li key={path.id}>
-                  <Link href={`/paths/${path.slug}`} className="group block rounded-lg px-1 py-3 focus-visible:outline focus-visible:outline-orange">
+                  <Link href={`/lms/paths/${path.slug}`} className="group block rounded-lg px-1 py-3 focus-visible:outline focus-visible:outline-orange">
                     <div className="flex items-start justify-between gap-3 text-sm">
                       <span className="min-w-0 font-medium text-cream decoration-orange/60 underline-offset-4 group-hover:underline">{path.title}</span>
                       <span className="flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-text-muted">

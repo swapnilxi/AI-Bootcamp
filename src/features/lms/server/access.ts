@@ -2,6 +2,8 @@ import "server-only";
 import crypto from "node:crypto";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
+import { recordLmsEvent } from "./analytics";
+import { recordLearningDay } from "./learning-day";
 import { getClassAccess, type ClassAccess } from "@/features/courses/server";
 
 export interface ResolvedCourse {
@@ -97,41 +99,21 @@ export async function resolveLessonAccess(session: Session | null, lessonId: str
 }
 
 /** Updates enrollment resume cursor (`lastLessonId`, `lastAccessedAt`). */
-export async function touchEnrollmentResume(userId: string, courseId: string, lessonId: string) {
+export async function touchEnrollmentResume(userId: string, courseId: string, lessonId: string, observedAt = new Date()) {
   await prisma.enrollment.updateMany({
-    where: { userId, courseId },
-    data: { lastLessonId: lessonId, lastAccessedAt: new Date() },
+    where: { userId, courseId, OR: [{ lastAccessedAt: null }, { lastAccessedAt: { lte: observedAt } }] },
+    data: { lastLessonId: lessonId, lastAccessedAt: observedAt },
   });
 }
 
 /** Awards XP and updates daily learning streak cleanly. */
 export async function awardLearningXp(userId: string, xpDelta: number) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { xp: true, streakDays: true, lastActiveOn: true },
-  });
-  if (!user) return;
-
-  const now = new Date();
-  const todayStr = now.toISOString().slice(0, 10);
-  const lastStr = user.lastActiveOn ? user.lastActiveOn.toISOString().slice(0, 10) : null;
-
-  let nextStreak = user.streakDays;
-  if (!lastStr) {
-    nextStreak = 1;
-  } else if (lastStr !== todayStr) {
-    const yesterday = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
-    nextStreak = lastStr === yesterday ? user.streakDays + 1 : 1;
+  if (xpDelta >= 0) {
+    await prisma.user.updateMany({ where: { id: userId }, data: { xp: { increment: xpDelta } } });
+  } else {
+    await prisma.$executeRaw`UPDATE "User" SET "xp" = max(0, "xp" + ${xpDelta}), "updatedAt" = ${new Date()} WHERE "id" = ${userId}`;
   }
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      xp: Math.max(0, user.xp + xpDelta),
-      streakDays: nextStreak,
-      lastActiveOn: now,
-    },
-  });
+  await recordLearningDay(userId);
 }
 
 /**
@@ -159,7 +141,7 @@ export async function ensureCourseCertificate(userId: string, courseId: string) 
   if (!course || lessons.length === 0 || !user) return null;
 
   const doneCount = await prisma.lessonProgress.count({
-    where: { userId, lessonId: { in: lessons.map((l) => l.id) } },
+    where: { userId, lessonId: { in: lessons.map((l) => l.id) }, completedAt: { not: null } },
   });
 
   if (doneCount < lessons.length) return null;
@@ -168,17 +150,15 @@ export async function ensureCourseCertificate(userId: string, courseId: string) 
   const token = crypto.randomBytes(4).toString("hex").toUpperCase();
   const code = `AIB-${year}-${token}`;
 
-  const cert = await prisma.certificate.create({
-    data: {
-      code,
-      userId,
-      courseId,
-      recipientName: user.name?.trim() || user.email.split("@")[0] || "AI Engineer",
-      courseTitle: course.title,
-      instructorName: course.instructor?.name ?? null,
-    },
+  return prisma.$transaction(async (tx) => {
+    const cert = await tx.certificate.upsert({
+      where: { userId_courseId: { userId, courseId } },
+      create: { code, userId, courseId, recipientName: user.name?.trim() || user.email.split("@")[0] || "AI Engineer", courseTitle: course.title, instructorName: course.instructor?.name ?? null },
+      update: { userId },
+    });
+    if (await recordLmsEvent({ name: "cert_issued", userId, subjectId: cert.id, properties: { courseId } }, tx)) {
+      await tx.user.update({ where: { id: userId }, data: { xp: { increment: 100 } } });
+    }
+    return cert;
   });
-
-  await awardLearningXp(userId, 100);
-  return cert;
 }

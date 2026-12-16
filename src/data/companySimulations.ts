@@ -37,6 +37,7 @@ export interface CompanySimulationProject {
   isCapstone?: boolean;
   status: "PUBLISHED" | "DRAFT";
   notes?: string;
+  started?: boolean;
 }
 
 export const COMPANY_SIMULATIONS: CompanySimulationProject[] = [

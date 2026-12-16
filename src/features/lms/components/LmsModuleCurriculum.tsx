@@ -7,7 +7,11 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  ClipboardCheck,
   Clock,
+  FileText,
+  FolderDown,
+  HelpCircle,
   Lock,
   PlayCircle,
   Search,
@@ -17,6 +21,8 @@ import type { LmsModuleGroup } from "../types";
 
 interface LmsModuleCurriculumProps {
   courseId: string;
+  courseSlug?: string;
+  pathSlug?: string | null;
   modules: LmsModuleGroup[];
   activeLessonId?: string | null;
   /** In player mode, clicking a lesson calls onSelectLesson instead of navigating away. */
@@ -26,6 +32,8 @@ interface LmsModuleCurriculumProps {
 
 export function LmsModuleCurriculum({
   courseId,
+  courseSlug,
+  pathSlug,
   modules,
   activeLessonId,
   mode = "landing",
@@ -104,7 +112,7 @@ export function LmsModuleCurriculum({
         </button>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-2.5" role={mode === "player" ? "tree" : undefined} aria-label={mode === "player" ? "Course Curriculum" : undefined}>
         {filteredModules.map((mod, mIdx) => {
           const isOpen = search.trim().length > 0 || !!openIds[mod.id];
           const completed = mod.lessons.filter((l) => l.isCompleted).length;
@@ -116,6 +124,8 @@ export function LmsModuleCurriculum({
           return (
             <div
               key={mod.id}
+              role={mode === "player" ? "treeitem" : undefined}
+              aria-expanded={mode === "player" ? isOpen : undefined}
               className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141210]"
             >
               <button
@@ -147,7 +157,7 @@ export function LmsModuleCurriculum({
               </button>
 
               {isOpen && (
-                <ul className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
+                <ul role={mode === "player" ? "group" : undefined} className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
                   {mod.lessons.map((lesson, lIdx) => {
                     const isActive = lesson.id === activeLessonId;
                     const duration = lesson.durationMinutes ?? lesson.estimatedMinutes;
@@ -194,7 +204,17 @@ export function LmsModuleCurriculum({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2 text-[11px] text-text-muted tabular-nums">
-                          {lesson.hasVideo && <Video className="h-3.5 w-3.5 text-text-muted/70" />}
+                          {lesson.lessonType === "QUIZ" ? (
+                            <HelpCircle className="h-3.5 w-3.5 text-orange/80" />
+                          ) : lesson.lessonType === "RESOURCE" ? (
+                            <FolderDown className="h-3.5 w-3.5 text-orange/80" />
+                          ) : lesson.lessonType === "ASSIGNMENT" ? (
+                            <ClipboardCheck className="h-3.5 w-3.5 text-orange/80" />
+                          ) : lesson.hasVideo ? (
+                            <Video className="h-3.5 w-3.5 text-text-muted/70" />
+                          ) : (
+                            <FileText className="h-3.5 w-3.5 text-text-muted/70" />
+                          )}
                           {duration ? (
                             <span className="inline-flex items-center gap-1">
                               <Clock className="h-3 w-3" />
@@ -206,18 +226,23 @@ export function LmsModuleCurriculum({
                     );
 
                     return (
-                      <li key={lesson.id}>
+                      <li key={lesson.id} role={mode === "player" ? "treeitem" : undefined} aria-selected={mode === "player" ? isActive : undefined} className="max-w-full overflow-hidden">
                         {lesson.isAccessible ? (
                           mode === "player" && onSelectLesson ? (
                             <button
                               type="button"
+                              aria-current={isActive ? "step" : undefined}
                               onClick={() => onSelectLesson(lesson.id)}
-                              className="w-full cursor-pointer"
+                              className="w-full max-w-full overflow-hidden cursor-pointer"
                             >
                               {rowInner}
                             </button>
                           ) : (
-                            <Link href={`/lms/course/${courseId}?lesson=${lesson.id}`}>
+                            <Link
+                              href={`/lms/courses/${courseSlug || courseId}/learn/${lesson.id}${
+                                pathSlug ? `?path=${encodeURIComponent(pathSlug)}` : ""
+                              }`}
+                            >
                               {rowInner}
                             </Link>
                           )

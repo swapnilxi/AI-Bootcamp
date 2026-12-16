@@ -41,7 +41,7 @@ export default function CertificationsPage() {
         <ul className="grid gap-4 md:grid-cols-2">
           {certifications.map((certification) => (
             <li key={certification.slug}>
-              <Link href={`/lms/certification/${certification.slug}`} className="editorial-card glow-tl group flex h-full flex-col gap-4 rounded-3xl border border-black-line p-6 transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-orange">
+              <Link href={`/lms/certifications/${certification.slug}`} className="editorial-card glow-tl group flex h-full flex-col gap-4 rounded-3xl border border-black-line p-6 transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-orange">
                 <div className="flex items-start justify-between gap-4">
                   <p className="text-[11px] font-semibold uppercase tracking-widest text-orange-700 dark:text-orange">{certification.level}</p>
                   <ArrowUpRight aria-hidden="true" className="h-5 w-5 shrink-0 text-orange transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

@@ -93,7 +93,7 @@ export function CompanySimulationGrid({
           return (
             <CatalogueCard
               key={project.id}
-              href={`/lms/project/${project.slug}`}
+              href={`/lms/simulations/${project.slug}`}
               title={project.title}
               summary={project.summary}
               glow="glow-tl"

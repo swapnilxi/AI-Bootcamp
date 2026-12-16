@@ -10,6 +10,7 @@ type Props = {
   questions: PublicQuestion[];
   domainLabels: Record<string, string>;
   minutes?: number;
+  workspace?: boolean;
 };
 
 export function Assessment(props: Props) {
@@ -26,7 +27,7 @@ export function Assessment(props: Props) {
   );
 }
 
-function AssessmentRun({ slug, questions, domainLabels, minutes, onRestart }: Props & { onRestart: () => void }) {
+function AssessmentRun({ slug, questions, domainLabels, minutes, workspace, onRestart }: Props & { onRestart: () => void }) {
   const [deadline] = useState(() => minutes ? Date.now() + minutes * 60_000 : undefined);
   const [secondsLeft, setSecondsLeft] = useState(minutes ? minutes * 60 : undefined);
   const [selected, setSelected] = useState<Record<string, number>>({});
@@ -69,7 +70,7 @@ function AssessmentRun({ slug, questions, domainLabels, minutes, onRestart }: Pr
   if (grades) {
     return (
       <div className="space-y-4">
-        <QuizResults slug={slug} grades={grades} domainLabels={domainLabels} />
+        <QuizResults slug={slug} grades={grades} domainLabels={domainLabels} workspace={workspace} />
         <Button type="button" variant="secondary" size="sm" onClick={onRestart}>Start a new attempt</Button>
       </div>
     );

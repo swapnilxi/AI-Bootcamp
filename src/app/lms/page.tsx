@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { LmsPortalShell } from "@/features/lms";
-import { getLmsPortalData } from "@/features/lms/server";
+import { LmsPortalShell } from "@/features/lms/components/LmsPortalShell";
+import { getLmsPortalData } from "@/features/lms/server/portal";
 
 export const metadata = {
   title: "LMS Portal | AI Bootcamp",

@@ -197,7 +197,14 @@ model User {
   courseReviews          CourseReview[]
   courseAnnouncements    CourseAnnouncement[]
   quizAttempts           LessonQuizAttempt[]
+  assignmentSubmissions  LessonAssignmentSubmission[]
   certificates           Certificate[]
+  simulationRuns         SimulationRun[]
+  simulationTaskWorks    SimulationTaskWork[]
+  credentialAttempts     LmsCredentialAttempt[]
+  credentials            LmsCredential[]
+  learningIntervals      LmsLearningInterval[]
+  lmsAnalyticsEvents     LmsAnalyticsEvent[]
 
   bookings         Booking[]  @relation("ClientBookings")
   assignedBookings Booking[]  @relation("AssignedMentor")
@@ -347,6 +354,8 @@ model Lesson {
   title           String
   summary         String?
   content         String // Lesson body (plain text, line breaks preserved)
+  lessonType      String  @default("ARTICLE") // VIDEO | ARTICLE | RESOURCE | QUIZ | ASSIGNMENT
+  assignmentPrompt String?
   videoUrl        String?
   durationMinutes Int?
   order           Int     @default(0)
@@ -397,21 +406,41 @@ model Lesson {
   notes             LessonNote[]
   discussions       LessonDiscussion[]
   quizAttempts      LessonQuizAttempt[]
+  assignmentSubmissions LessonAssignmentSubmission[]
 
   @@index([courseId, order])
   @@index([moduleId, order])
 }
 
 model LessonProgress {
-  id          String   @id @default(cuid())
-  userId      String
-  lessonId    String
-  completedAt DateTime @default(now())
+  id              String    @id @default(cuid())
+  userId          String
+  lessonId        String
+  completedAt     DateTime?
+  lastPositionSec Int       @default(0)
+  positionUpdatedAt DateTime?
+  updatedAt       DateTime  @default(now()) @updatedAt
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonId])
+}
+
+model LessonAssignmentSubmission {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  content     String
+  repoUrl     String?
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([lessonId])
 }
 
 model Enrollment {
@@ -855,6 +884,11 @@ model ProjectSubmission {
   notes       String?
   aiFeedback  String?
   submittedAt DateTime?
+  checklist   Json         @default("[]")
+  attachment  Bytes?
+  attachmentName String?
+  feedback    String?
+  reviewedAt  DateTime?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -863,6 +897,82 @@ model ProjectSubmission {
 
   @@unique([userId, projectId])
   @@index([projectId])
+}
+
+model SimulationRun {
+  userId    String
+  slug      String
+  notes     String   @default("")
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, slug])
+}
+
+model SimulationTaskWork {
+  userId         String
+  slug           String
+  taskId         String
+  completed      Boolean  @default(false)
+  notes          String?
+  demoUrl        String?
+  repoUrl        String?
+  attachment     Bytes?
+  attachmentName String?
+  submittedAt    DateTime?
+  feedback       String?
+  reviewedAt     DateTime?
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, slug, taskId])
+  @@index([slug, submittedAt])
+}
+
+model LmsCredentialAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  slug      String
+  score     Int
+  total     Int
+  passed    Boolean
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, slug, createdAt])
+}
+
+model LmsCredential {
+  code          String   @id
+  userId        String
+  slug          String
+  title         String
+  recipientName String
+  issuedAt      DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slug])
+}
+
+model LmsAnalyticsEvent {
+  id         String   @id
+  userId     String
+  name       String
+  subjectId  String
+  properties String   @default("{}")
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([name, createdAt])
+  @@index([userId, createdAt])
+}
+
+model LmsLearningInterval {
+  userId    String
+  startedAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, startedAt])
 }
 
 // ====================================================================

@@ -63,7 +63,7 @@ export async function notifyEnrollmentMilestone(course: { id: string; title: str
 export async function notifyIfCourseCompleted(userId: string, course: { id: string; title: string; instructorId: string }) {
   const lessons = await prisma.lesson.findMany({ where: { courseId: course.id, approvalStatus: "APPROVED" }, select: { id: true } });
   if (lessons.length === 0) return;
-  const done = await prisma.lessonProgress.count({ where: { userId, lessonId: { in: lessons.map((l) => l.id) } } });
+  const done = await prisma.lessonProgress.count({ where: { userId, lessonId: { in: lessons.map((l) => l.id) }, completedAt: { not: null } } });
   if (done < lessons.length) return;
 
   const learner = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });

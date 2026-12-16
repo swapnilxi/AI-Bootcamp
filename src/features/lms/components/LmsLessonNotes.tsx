@@ -15,10 +15,14 @@ export function LmsLessonNotes({
   lessonId,
   lessonTitle,
   signedIn,
+  currentVideoSec,
+  onSeekTo,
 }: {
   lessonId: string;
   lessonTitle: string;
   signedIn: boolean;
+  currentVideoSec?: number;
+  onSeekTo?: (sec: number) => void;
 }) {
   const [notes, setNotes] = useState<LmsNoteItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,6 +156,15 @@ export function LmsLessonNotes({
               placeholder="Timestamp (e.g. 03:45)"
               className="w-40 rounded-xl border border-white/[0.12] bg-[#0E0D0C] px-3 py-1.5 text-xs text-cream placeholder:text-text-muted/40 focus:border-orange focus:outline-none"
             />
+            {currentVideoSec !== undefined && (
+              <button
+                type="button"
+                onClick={() => setTimestampInput(formatTimestamp(Math.floor(currentVideoSec)))}
+                className="rounded-full border border-orange/30 bg-orange/10 px-2.5 py-1 text-[10px] font-semibold text-orange hover:bg-orange/20 cursor-pointer"
+              >
+                Use {formatTimestamp(Math.floor(currentVideoSec))}
+              </button>
+            )}
           </div>
           <button
             type="submit"
@@ -182,9 +195,20 @@ export function LmsLessonNotes({
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   {n.timestampSec !== null && (
-                    <span className="rounded-full border border-orange/30 bg-orange/10 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-orange">
-                      {formatTimestamp(n.timestampSec)}
-                    </span>
+                    onSeekTo ? (
+                      <button
+                        type="button"
+                        onClick={() => onSeekTo(n.timestampSec!)}
+                        title="Jump to timestamp"
+                        className="rounded-full border border-orange/30 bg-orange/10 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-orange hover:bg-orange/20 cursor-pointer"
+                      >
+                        {formatTimestamp(n.timestampSec)}
+                      </button>
+                    ) : (
+                      <span className="rounded-full border border-orange/30 bg-orange/10 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-orange">
+                        {formatTimestamp(n.timestampSec)}
+                      </span>
+                    )
                   )}
                   <span className="text-[11px] text-text-muted">
                     {new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}

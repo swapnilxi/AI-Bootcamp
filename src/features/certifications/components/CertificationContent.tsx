@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { certificationHref, type SectionSlug } from "../navigation";
+import { certificationDomainHref, certificationHref, type SectionSlug } from "../navigation";
 import type { Certification } from "../types";
 
 const officialPolicies = "https://aws.amazon.com/certification/policies/before-testing/";
@@ -29,14 +29,14 @@ export function OfficialResources({ certification }: { certification: Certificat
   );
 }
 
-export function Overview({ certification }: { certification: Certification }) {
+export function Overview({ certification, workspace = false }: { certification: Certification; workspace?: boolean }) {
   const domainBySlug = new Map(certification.domains.map((domain) => [domain.slug, domain]));
   return (
     <div className="space-y-8">
       <section className="space-y-3">
         <h2 className="font-serif text-3xl text-cream">Certification overview</h2>
         <p className="max-w-prose text-sm leading-relaxed text-text-muted">{certification.overview}</p>
-        <Button href={certificationHref(certification.slug, "exam-guide")} variant="secondary" size="sm">Read the exam guide</Button>
+        <Button href={certificationHref(certification.slug, "exam-guide", workspace)} variant="secondary" size="sm">Read the exam guide</Button>
       </section>
       <section className="space-y-4" aria-labelledby="study-plan">
         <h2 id="study-plan" className="font-serif text-3xl text-cream">Study plan</h2>
@@ -48,7 +48,7 @@ export function Overview({ certification }: { certification: Certification }) {
               <ul className="flex flex-wrap gap-x-4">
                 {step.domains.map((slug) => (
                   <li key={slug}>
-                    <Link className="inline-flex min-h-11 items-center gap-1.5 text-sm text-cream underline decoration-cream/30 underline-offset-4 hover:decoration-orange" href={`${certificationHref(certification.slug, "study-guides")}#${slug}`}>
+                    <Link className="inline-flex min-h-11 items-center gap-1.5 text-sm text-cream underline decoration-cream/30 underline-offset-4 hover:decoration-orange" href={`${certificationHref(certification.slug, "study-guides", workspace)}#${slug}`}>
                       {domainBySlug.get(slug)?.guide.title}
                       <ArrowDownRight className="h-3.5 w-3.5 text-orange" aria-hidden="true" />
                     </Link>
@@ -58,7 +58,7 @@ export function Overview({ certification }: { certification: Certification }) {
             </li>
           ))}
         </ol>
-        <Button href={certificationHref(certification.slug, "readiness-check")} size="sm">Check your readiness</Button>
+        <Button href={certificationHref(certification.slug, "readiness-check", workspace)} size="sm">Check your readiness</Button>
       </section>
       <OfficialResources certification={certification} />
     </div>
@@ -118,7 +118,7 @@ export function ExamGuide({ certification }: { certification: Certification }) {
 
 type ReadingSection = Extract<SectionSlug, "study-guides" | "concepts" | "case-studies" | "references" | "faq">;
 
-export function ReadingContent({ certification, section }: { certification: Certification; section: ReadingSection }) {
+export function ReadingContent({ certification, section, workspace = false }: { certification: Certification; section: ReadingSection; workspace?: boolean }) {
   const { domains, slug } = certification;
   if (section === "case-studies") {
     return (
@@ -131,7 +131,7 @@ export function ReadingContent({ certification, section }: { certification: Cert
               <summary className="min-h-11 cursor-pointer py-3 text-cream">Review the design decision</summary>
               <p className="mb-2 leading-relaxed text-text-muted">{item.decision}</p>
             </details>
-            <Button href={`${certificationHref(slug, "study-guides")}#${item.domain}`} variant="secondary" size="sm">Review the study guide</Button>
+            <Button href={`${certificationHref(slug, "study-guides", workspace)}#${item.domain}`} variant="secondary" size="sm">Review the study guide</Button>
           </article>
         ))}
       </div>
@@ -178,7 +178,7 @@ export function ReadingContent({ certification, section }: { certification: Cert
               <p className="text-sm leading-relaxed text-text-muted">{domain.guide.summary}</p>
               <h3 className="text-sm font-semibold text-cream">Try it</h3>
               <p className="text-sm leading-relaxed text-text-muted">{domain.guide.exercise}</p>
-              <Button href={`${certificationHref(slug, "domain-practice")}?domain=${domain.slug}`} variant="secondary" size="sm">Practice this domain</Button>
+              <Button href={certificationDomainHref(slug, domain.slug, workspace)} variant="secondary" size="sm">Practice this domain</Button>
             </>
           ) : (
             <dl className="space-y-3">

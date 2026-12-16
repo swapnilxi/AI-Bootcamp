@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 
 /** Permanently removes a custom project module (distinct from LessonViewer's "clear preview" — the module itself goes away). */
-export function DeleteModuleButton({ projectSlug, moduleSlug }: { projectSlug: string; moduleSlug: string }) {
+export function DeleteModuleButton({ projectSlug, moduleSlug, returnHref }: { projectSlug: string; moduleSlug: string; returnHref?: string }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
 
@@ -14,7 +14,7 @@ export function DeleteModuleButton({ projectSlug, moduleSlug }: { projectSlug: s
     setDeleting(true);
     try {
       await fetch(`/api/projects/${projectSlug}/custom-modules/${moduleSlug}`, { method: "DELETE" });
-      router.push(`/projects/${projectSlug}`);
+      router.push(returnHref ?? `/projects/${projectSlug}`);
       router.refresh();
     } finally {
       setDeleting(false);

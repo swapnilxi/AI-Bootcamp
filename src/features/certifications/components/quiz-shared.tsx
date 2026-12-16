@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Grade, PublicQuestion } from "../questions";
-import { certificationHref } from "../navigation";
+import { certificationDomainHref } from "../navigation";
 
 export async function submitAnswers(slug: string, answers: { id: string; selected: number | null }[]): Promise<Grade[]> {
   const response = await fetch(`/api/certifications/${slug}/grade`, {
@@ -51,7 +51,7 @@ export function AnswerReview({ grade }: { grade: Grade }) {
   );
 }
 
-export function QuizResults({ slug, grades, domainLabels }: { slug: string; grades: Grade[]; domainLabels: Record<string, string> }) {
+export function QuizResults({ slug, grades, domainLabels, workspace }: { slug: string; grades: Grade[]; domainLabels: Record<string, string>; workspace?: boolean }) {
   const totalCorrect = grades.filter((grade) => grade.correct === grade.selected).length;
   const byDomain = new Map<string, { correct: number; total: number }>();
   for (const grade of grades) {
@@ -67,7 +67,7 @@ export function QuizResults({ slug, grades, domainLabels }: { slug: string; grad
       <ul className="divide-y divide-black-line border-y border-black-line">
         {[...byDomain].map(([domain, counts]) => (
           <li className="flex flex-wrap items-center justify-between gap-x-3 py-2 text-sm text-text-muted" key={domain}>
-            <Link className="inline-flex min-h-11 items-center text-cream underline decoration-cream/30 underline-offset-4 hover:decoration-orange" href={`${certificationHref(slug, "domain-practice")}?domain=${domain}`}>
+            <Link className="inline-flex min-h-11 items-center text-cream underline decoration-cream/30 underline-offset-4 hover:decoration-orange" href={certificationDomainHref(slug, domain, workspace)}>
               {domainLabels[domain]}
             </Link>
             <span>{counts.correct}/{counts.total} correct</span>

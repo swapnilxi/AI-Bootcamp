@@ -190,11 +190,22 @@ To view the standalone 3D landing page, visit [http://localhost:3000/landing.htm
 > **DO NOT** deploy, link, or alias to `miracle-star.vercel.app` (which is a separate/protected deployment).
 
 ### Fast Deployment Commands
-```bash
-# Production deploy (auto-targets ai-bootcamp-lms)
-npm run deploy
 
-# Preview deploy
+> **Schema Sync Before Deploy**: Always run `./deploy.sh` (or `./prisma_patch.sh` before `npm run deploy`) whenever deploying—especially after changing `prisma/schema.prisma` or adding migrations—so Turso and Prisma Client stay in sync.
+
+```bash
+# Recommended: sync Prisma + Turso, verify build, and deploy to production
+./deploy.sh
+
+# Preview deploy (syncs Prisma + Turso, builds, and deploys preview)
+./deploy.sh --preview
+
+# Sync Prisma Client, local dev.db, and Turso only (use --dry-run to preview)
+./prisma_patch.sh
+./prisma_patch.sh --dry-run
+
+# Direct Vercel deploy (if Turso schema is already patched)
+npm run deploy
 npm run deploy:preview
 ```
 

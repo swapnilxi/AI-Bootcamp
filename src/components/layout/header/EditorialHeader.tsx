@@ -30,6 +30,7 @@ const HIDDEN_OFFSET_PX = -140;
 export function EditorialHeader() {
   const { data: session } = useSession();
   const pathname = usePathname() || "/";
+  const inLms = pathname === "/lms" || pathname.startsWith("/lms/");
   const { pause, resume } = useSmoothScroll();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -104,7 +105,7 @@ export function EditorialHeader() {
 
               <InstructorMenu session={session} onOpenChange={setInstructorOpen} />
 
-              <span className="magnetic inline-flex">
+              <span className={inLms ? "magnetic hidden sm:inline-flex" : "magnetic inline-flex"}>
                 <Button href="/paths" variant="primary" size="sm" className="!min-h-[42px] !px-3.5 sm:!px-4 xl:!px-5">
                   <span className="xl:hidden">Start</span>
                   <span className="hidden xl:inline normal-case tracking-wide text-[13px]">Start learning</span>

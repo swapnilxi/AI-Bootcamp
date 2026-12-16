@@ -63,6 +63,7 @@ export async function GET(req: Request, { params }: RouteParams) {
         where: {
           userId: session.user.id,
           lessonId: { in: foundClass.lessons.map((l) => l.id) },
+          completedAt: { not: null },
         },
         select: { lessonId: true },
       });

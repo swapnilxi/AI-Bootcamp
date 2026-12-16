@@ -156,7 +156,7 @@ function ProjectsTabsInner({ projects }: ProjectsTabsViewProps) {
                     {tierProjects.map((project) => (
                       <CatalogueCard
                         key={project.id}
-                        href={`/lms/project/${project.slug}`}
+                        href={`/lms/projects/${project.slug}`}
                         title={project.title}
                         summary={project.summary}
                         glow={project.isCapstone ? "glow-br" : "glow-tl"}

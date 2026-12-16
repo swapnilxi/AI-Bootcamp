@@ -21,21 +21,21 @@ import { AccentApplier } from "@/components/ui/AccentApplier";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  weight: "variable",
   variable: "--font-cormorant",
   display: "swap",
 });
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  weight: "variable",
   variable: "--font-inter",
   display: "swap",
 });
 
 const montserrat = Montserrat({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "variable",
   variable: "--font-montserrat",
   display: "swap",
 });

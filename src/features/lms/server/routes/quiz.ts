@@ -7,6 +7,7 @@ import { aiPreflight } from "@/lib/ai/guard";
 import { describeAiError } from "@/lib/ai/client";
 import { AiRefusalError, generateStructured } from "@/lib/ai/structured";
 import { BRAND_VOICE } from "@/lib/ai/prompts";
+import { recordLmsEvent } from "../analytics";
 import { awardLearningXp, resolveLessonAccess } from "../access";
 import { quizAttemptSubmitSchema } from "../../schemas/lms";
 
@@ -69,6 +70,20 @@ function buildDeterministicQuiz(lesson: {
   return questions;
 }
 
+async function loadAuthoredQuestions(lessonId: string) {
+  const rows = await prisma.practiceQuestion.findMany({
+    where: { lessonId, status: "PUBLISHED" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 5,
+    select: { id: true, prompt: true, options: true, answer: true, explanation: true },
+  });
+  return rows.flatMap((row) => {
+    const options = Array.isArray(row.options) ? row.options.filter((option): option is string => typeof option === "string") : [];
+    const answerIndex = options.findIndex((option) => option === row.answer);
+    return options.length > 1 && answerIndex >= 0 ? [{ id: row.id, question: row.prompt, options, answerIndex, explanation: row.explanation }] : [];
+  });
+}
+
 export async function GET(_req: Request, { params }: LessonParams) {
   try {
     const { lessonId } = await params;
@@ -87,28 +102,7 @@ export async function GET(_req: Request, { params }: LessonParams) {
         })
       : [];
 
-    // Also include any authored PracticeQuestions attached to this lesson
-    const authored = await prisma.practiceQuestion.findMany({
-      where: { lessonId, status: "PUBLISHED" },
-      take: 5,
-      select: { prompt: true, options: true, answer: true, explanation: true },
-    });
-
-    const authoredQuestions = authored
-      .map((q) => {
-        const opts = Array.isArray(q.options)
-          ? q.options.filter((o): o is string => typeof o === "string")
-          : [];
-        const answerIndex = opts.findIndex((o) => o === q.answer);
-        if (opts.length < 2 || answerIndex < 0) return null;
-        return {
-          question: q.prompt,
-          options: opts,
-          answerIndex,
-          explanation: q.explanation,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
+    const authoredQuestions = (await loadAuthoredQuestions(lessonId)).map(({ id, question, options }) => ({ id, question, options }));
 
     return NextResponse.json({
       attempts: attempts.map((a) => ({
@@ -138,6 +132,29 @@ export async function POST(req: Request, { params }: LessonParams) {
 
     const body = await req.json().catch(() => ({}));
 
+    const authored = await loadAuthoredQuestions(lessonId);
+    if (authored.length > 0) {
+      if (!Array.isArray(body?.answers)) {
+        return NextResponse.json({ questions: authored.map(({ id, question, options }) => ({ id, question, options })), source: "authored" });
+      }
+      const parsed = z.object({ questionIds: z.array(z.string()), answers: z.array(z.number().int().min(0)) }).safeParse(body);
+      if (!parsed.success || parsed.data.questionIds.length !== authored.length || parsed.data.answers.length !== authored.length ||
+        !authored.every((question, index) => question.id === parsed.data.questionIds[index] && parsed.data.answers[index] < question.options.length)) {
+        return NextResponse.json({ error: "Answer each current quiz question." }, { status: 400 });
+      }
+      const { answers } = parsed.data;
+      const score = authored.filter((question, index) => question.answerIndex === answers[index]).length;
+      const total = authored.length;
+      const passed = score * 5 >= total * 3;
+      const attempt = await prisma.lessonQuizAttempt.create({ data: { userId: session.user.id, lessonId, score, total, passed, questions: authored, answers } });
+      await recordLmsEvent({ name: "quiz_submit", userId: session.user.id, subjectId: attempt.id, properties: { lessonId, score, total, passed } }).catch(console.error);
+      if (passed) await awardLearningXp(session.user.id, 30).catch(() => {});
+      return NextResponse.json({ attempt: { id: attempt.id, score, total, passed, createdAt: attempt.createdAt.toISOString() }, review: authored });
+    }
+    if (access.lesson.lessonType === "QUIZ") {
+      return NextResponse.json({ error: "This quiz is awaiting authored questions." }, { status: 409 });
+    }
+
     // Branch 1: Submitting answers for grading & persistence
     if (Array.isArray(body?.answers) && Array.isArray(body?.questions)) {
       const parsed = quizAttemptSubmitSchema.safeParse(body);
@@ -162,6 +179,7 @@ export async function POST(req: Request, { params }: LessonParams) {
         },
       });
 
+      await recordLmsEvent({ name: "quiz_submit", userId: session.user.id, subjectId: attempt.id, properties: { lessonId, score, total, passed } }).catch(console.error);
       if (passed) {
         await awardLearningXp(session.user.id, 30).catch(() => {});
       }

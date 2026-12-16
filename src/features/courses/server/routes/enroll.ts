@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+import { recordLmsEvent } from "@/features/lms/server/analytics";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import bcrypt from "bcryptjs";
@@ -82,13 +84,21 @@ export async function POST(req: Request, { params }: RouteParams) {
       unlockedWithPassword = true;
     }
 
-    const enrollment = await prisma.enrollment.create({
-      data: { userId: session.user.id, courseId: id, unlockedWithPassword },
-    });
+    const key = { userId: session.user.id, courseId: id };
+    try {
+      const enrollment = await prisma.$transaction(async (tx) => {
+        const row = await tx.enrollment.create({ data: { ...key, unlockedWithPassword } });
+        await recordLmsEvent({ name: "enroll", userId: key.userId, subjectId: id, properties: { kind: "course" } }, tx);
+        return row;
+      });
+      await enrollmentNotices(key.userId, session.user.name, targetClass).catch(console.error);
+      return NextResponse.json({ message: "Successfully enrolled in class!", enrollment });
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+      const enrollment = await prisma.enrollment.findUniqueOrThrow({ where: { userId_courseId: key } });
+      return NextResponse.json({ message: "You are already enrolled in this class", enrollment });
+    }
 
-    await enrollmentNotices(session.user.id, session.user.name, targetClass);
-
-    return NextResponse.json({ message: "Successfully enrolled in class!", enrollment });
   } catch (error) {
     console.error("Enrollment error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

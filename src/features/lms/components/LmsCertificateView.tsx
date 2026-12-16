@@ -2,15 +2,18 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Award, Check, Copy, Printer, ShieldCheck, ArrowLeft } from "lucide-react";
+import { lmsLinks } from "../links";
+import { Award, Check, Copy, Download, ShieldCheck, ArrowLeft } from "lucide-react";
 
 export interface CertificateViewProps {
   code: string;
   recipientName: string;
   courseTitle: string;
-  courseId: string;
-  difficulty: string;
-  estimatedHours: number;
+  courseId: string | null;
+  courseSlug?: string | null;
+  trackSlug?: string | null;
+  difficulty: string | null;
+  estimatedHours: number | null;
   instructorName: string | null;
   issuedAt: string;
 }
@@ -20,7 +23,7 @@ export function LmsCertificateView({ cert }: { cert: CertificateViewProps }) {
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(new URL(lmsLinks.verification(cert.code), window.location.origin).href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -29,16 +32,16 @@ export function LmsCertificateView({ cert }: { cert: CertificateViewProps }) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link
-          href={`/lms/courses/${cert.courseId}`}
+          href={cert.trackSlug ? lmsLinks.certification(cert.trackSlug) : lmsLinks.course(cert.courseSlug || cert.courseId || "")}
           className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-muted hover:text-orange transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to course
+          {cert.trackSlug ? "Back to track" : "Back to course"}
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={copyLink}
@@ -47,14 +50,14 @@ export function LmsCertificateView({ cert }: { cert: CertificateViewProps }) {
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Link Copied" : "Share Verification Link"}
           </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
+          <a
+            href={`/api/lms/certificates/${encodeURIComponent(cert.code)}/pdf`}
+            download
             className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#0C0B0A] shadow-[0_8px_24px_-8px_rgba(249,115,22,0.45)] cursor-pointer"
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print / Save PDF
-          </button>
+            <Download className="h-3.5 w-3.5" />
+            Download PDF
+          </a>
         </div>
       </div>
 
@@ -66,7 +69,7 @@ export function LmsCertificateView({ cert }: { cert: CertificateViewProps }) {
         <div className="relative space-y-8 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-orange/35 bg-orange/10 px-4 py-1 text-[11px] font-semibold uppercase tracking-widest text-orange">
             <Award className="h-4 w-4" />
-            AI Bootcamp · Certificate of Completion
+            {cert.trackSlug ? "AI Bootcamp · Exam Preparation Certificate" : "AI Bootcamp · Certificate of Completion"}
           </div>
 
           <div className="space-y-3">
@@ -75,7 +78,7 @@ export function LmsCertificateView({ cert }: { cert: CertificateViewProps }) {
               {cert.recipientName}
             </h1>
             <p className="mx-auto max-w-xl text-sm leading-relaxed text-text-muted">
-              has successfully completed every module, lesson, and requirement of the engineering curriculum
+              {cert.trackSlug ? "has completed the AI Bootcamp requirements and assessment for" : "has completed the course requirements for"}
             </p>
           </div>
 
@@ -83,9 +86,9 @@ export function LmsCertificateView({ cert }: { cert: CertificateViewProps }) {
             <h2 className="font-heading text-2xl font-semibold tracking-tight text-gold-metal">
               {cert.courseTitle}
             </h2>
-            <p className="mt-1.5 text-xs uppercase tracking-widest text-text-muted">
-              {cert.difficulty} · {cert.estimatedHours} Hours Intensive
-            </p>
+            {cert.estimatedHours !== null && <p className="mt-1.5 text-xs uppercase tracking-widest text-text-muted">
+              {cert.difficulty} · {cert.estimatedHours} hours
+            </p>}
           </div>
 
           <div className="grid gap-6 border-t border-white/[0.08] pt-8 sm:grid-cols-3 text-left sm:text-center">

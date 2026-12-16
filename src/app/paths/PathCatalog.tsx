@@ -71,7 +71,7 @@ function PathCard({ path }: { path: PathItem }) {
             </div>
           </details>
           <Link
-            href={`/paths/${path.slug}`}
+            href={`/lms/paths/${path.slug}`}
             aria-label={`View ${path.title} path`}
             className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-cream/20 bg-cream/[0.02] px-4 text-xs font-semibold uppercase tracking-wider text-cream transition-colors hover:border-orange/50 hover:bg-cream/10 focus-visible:outline focus-visible:outline-orange"
           >

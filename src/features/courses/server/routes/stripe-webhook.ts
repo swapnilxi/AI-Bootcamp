@@ -1,3 +1,4 @@
+import { recordLmsEvent } from "@/features/lms/server/analytics";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
@@ -75,6 +76,7 @@ async function grantFromSession(s: Stripe.Checkout.Session): Promise<void> {
       create: { userId, courseId, unlockedWithPassword: false },
       update: {},
     });
+    await recordLmsEvent({ name: "enroll", userId, subjectId: courseId, properties: { kind: "course" } }, tx);
   });
 
   // Stripe retries deliveries — only announce a purchase the first time we see it.

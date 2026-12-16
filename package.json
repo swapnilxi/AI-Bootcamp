@@ -24,6 +24,7 @@
     "@anthropic-ai/sdk": "^0.131.0",
     "@gsap/react": "^2.1.2",
     "@libsql/client": "^0.18.0",
+    "@napi-rs/canvas": "0.1.80",
     "@prisma/adapter-libsql": "^6.19.3",
     "@prisma/client": "^6.4.1",
     "@types/three": "^0.186.0",
@@ -49,6 +50,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.13.9",
     "@types/nodemailer": "^8.0.2",

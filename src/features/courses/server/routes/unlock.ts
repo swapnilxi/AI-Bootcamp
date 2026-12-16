@@ -1,3 +1,4 @@
+import { recordLmsEvent } from "@/features/lms/server/analytics";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import bcrypt from "bcryptjs";
@@ -90,10 +91,14 @@ export async function POST(req: Request, { params }: RouteParams) {
       );
     }
 
-    await prisma.enrollment.upsert({
-      where: { userId_courseId: { userId: session.user.id, courseId: id } },
-      create: { userId: session.user.id, courseId: id, unlockedWithPassword: true },
-      update: { unlockedWithPassword: true },
+    const userId = session.user.id;
+    await prisma.$transaction(async (tx) => {
+      await tx.enrollment.upsert({
+        where: { userId_courseId: { userId, courseId: id } },
+        create: { userId, courseId: id, unlockedWithPassword: true },
+        update: { unlockedWithPassword: true },
+      });
+      await recordLmsEvent({ name: "enroll", userId, subjectId: id, properties: { kind: "course" } }, tx);
     });
 
     return NextResponse.json({

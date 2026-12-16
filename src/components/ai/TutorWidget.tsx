@@ -89,6 +89,7 @@ export function TutorWidget() {
   const [pinned, setPinned] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const pathname = usePathname() || "/";
+  const inLms = pathname === "/lms" || pathname.startsWith("/lms/");
   const context = readContext(pathname);
   const { messages, streaming, error, needsSetup, send, reset } = useStreamingChat("/api/ai/tutor", {
     contextKind: context.kind,
@@ -197,7 +198,7 @@ export function TutorWidget() {
           {/* Reactive hover greeting speech bubble */}
           <div
             role="tooltip"
-            className={`absolute bottom-full mb-3 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-2 w-max max-w-[240px] px-3.5 py-2.5 rounded-2xl bg-[#16161a]/95 border border-[#e2762a]/40 text-left backdrop-blur-md shadow-[0_12px_28px_-6px_rgba(0,0,0,0.8),0_0_16px_rgba(226,118,42,0.2)] pointer-events-none transition-all duration-200 ease-out z-20 ${
+            className={`absolute bottom-full mb-3 ${inLms ? "right-2" : "right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-2"} w-max max-w-[240px] px-3.5 py-2.5 rounded-2xl bg-[#16161a]/95 border border-[#e2762a]/40 text-left backdrop-blur-md shadow-[0_12px_28px_-6px_rgba(0,0,0,0.8),0_0_16px_rgba(226,118,42,0.2)] pointer-events-none transition-all duration-200 ease-out z-20 ${
               isHovered
                 ? "opacity-100 translate-y-0 scale-100"
                 : "opacity-0 translate-y-2 scale-95 pointer-events-none"
@@ -211,7 +212,7 @@ export function TutorWidget() {
               Click to chat with AI Tutor
             </p>
             {/* Speech bubble tail */}
-            <div className="absolute -bottom-1.5 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-12 w-3 h-3 bg-[#16161a] border-r border-b border-[#e2762a]/40 rotate-45" />
+            <div className={`absolute -bottom-1.5 ${inLms ? "right-12" : "right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-12"} w-3 h-3 bg-[#16161a] border-r border-b border-[#e2762a]/40 rotate-45`} />
           </div>
 
           <div className="transition-transform duration-200 group-hover:scale-105">

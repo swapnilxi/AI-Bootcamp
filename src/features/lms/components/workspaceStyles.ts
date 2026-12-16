@@ -1,0 +1,5 @@
+export const panel = "min-w-0 rounded-2xl border border-cream/15 bg-[#141210] p-5 sm:p-7";
+export const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#0C0B0A] shadow-[0_8px_24px_-8px_rgba(249,115,22,0.45)] transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-orange disabled:opacity-50";
+export const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-cream/20 bg-white/[0.02] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream transition hover:bg-cream/10 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-orange disabled:opacity-50";
+export const field = "w-full rounded-xl border border-white/[0.12] bg-[#141210] px-4 py-2.5 text-sm text-cream placeholder:text-text-muted/40 focus:border-orange focus:outline-none focus:ring-1 focus:ring-orange/30";
+export const label = "block space-y-2 text-[11px] font-semibold uppercase tracking-widest text-text-muted";

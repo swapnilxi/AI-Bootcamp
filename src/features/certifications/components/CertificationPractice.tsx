@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { certificationHref, type SectionSlug } from "../navigation";
+import { certificationDomainHref, type SectionSlug } from "../navigation";
 import { getPublicQuestions } from "../questions";
 import type { Certification } from "../types";
 import { Assessment } from "./Assessment";
@@ -7,10 +7,11 @@ import { PracticeDrill } from "./PracticeDrill";
 
 type PracticeSection = Extract<SectionSlug, "practice" | "domain-practice" | "adaptive-practice" | "readiness-check" | "mock-exams">;
 
-export function CertificationPractice({ certification, section, domain }: {
+export function CertificationPractice({ certification, section, domain, workspace = false }: {
   certification: Certification;
   section: PracticeSection;
   domain?: string;
+  workspace?: boolean;
 }) {
   const { slug, domains } = certification;
   const domainLabels = Object.fromEntries(domains.map((item) => [item.slug, item.title]));
@@ -25,7 +26,7 @@ export function CertificationPractice({ certification, section, domain }: {
             ? "Try a timed mini mock with original single-answer questions across every exam domain. Review your answers after submitting."
             : "Answer one original question per domain. Use the results to choose a domain to review next."}
         </p>
-        <Assessment slug={slug} questions={questions} domainLabels={domainLabels} minutes={mock ? questions.length * 2 : undefined} />
+        <Assessment slug={slug} questions={questions} domainLabels={domainLabels} workspace={workspace} minutes={mock ? questions.length * 2 : undefined} />
       </div>
     );
   }
@@ -40,7 +41,7 @@ export function CertificationPractice({ certification, section, domain }: {
           {domains.map((item) => (
             <Link
               key={item.slug}
-              href={`${certificationHref(slug, "domain-practice")}?domain=${item.slug}`}
+              href={certificationDomainHref(slug, item.slug, workspace)}
               aria-current={selected.slug === item.slug ? "true" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-xs font-semibold tracking-wide transition-colors ${
                 selected.slug === item.slug
@@ -59,7 +60,7 @@ export function CertificationPractice({ certification, section, domain }: {
             : "Work through original single-answer questions and read the explanation after each answer."}
         </p>
       )}
-      <PracticeDrill key={selected?.slug ?? section} slug={slug} questions={questions} domainLabels={domainLabels} adaptive={adaptive} />
+      <PracticeDrill key={selected?.slug ?? section} slug={slug} questions={questions} domainLabels={domainLabels} workspace={workspace} adaptive={adaptive} />
     </div>
   );
 }

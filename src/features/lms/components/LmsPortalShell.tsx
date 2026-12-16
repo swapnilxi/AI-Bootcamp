@@ -25,9 +25,18 @@ import {
 } from "lucide-react";
 import { StatTile } from "@/components/learning/primitives";
 import { isInstructorRole } from "@/lib/roles";
-import type { LmsPortalData } from "../types";
+import type { LmsPortalData, LmsWorkspaceCardData } from "../types";
 import { LmsCourseCard } from "./LmsCourseCard";
 import { useLmsPortal } from "../hooks/useLmsPortal";
+import { lmsLinks } from "../links";
+import { secondary } from "./workspaceStyles";
+
+function WorkspaceShelf({ title, items, discovery }: { title: string; items: LmsWorkspaceCardData[]; discovery: string }) {
+  return <section className="space-y-3">
+    <h2 className="font-serif text-2xl text-cream">{title}</h2>
+    {items.length === 0 ? <Link className={secondary} href={discovery}>Browse {title.replace("My ", "").toLowerCase()}</Link> : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map((item) => <li key={item.id}><Link href={item.href} className="editorial-card glow-tl block space-y-1 rounded-2xl p-5 focus-visible:outline-orange"><h3 className="font-heading text-lg font-semibold tracking-tight text-gold-metal">{item.title}</h3><p className="text-sm text-text-muted">{item.status}</p></Link></li>)}</ul>}
+  </section>;
+}
 
 type PortalTab = "catalog" | "learning" | "ecosystem" | "studio";
 type PriceFilter = "all" | "free" | "paid" | "subscriber";
@@ -77,8 +86,11 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
   const portal = liveData ?? initialData;
 
   const isCreator = isInstructorRole(portal.user?.role);
+  const hasContinuation = !!(portal.continueLearning || portal.workspaceNext);
+  const earnedCertificates = [...portal.certificates.map((cert) => ({ code: cert.code, title: cert.courseTitle, issuedAt: cert.issuedAt })), ...portal.trackCertificates]
+    .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
   const [activeTab, setActiveTab] = useState<PortalTab>(
-    portal.enrolledCourses.length > 0 ? "learning" : "catalog"
+    portal.signedIn ? "learning" : "catalog"
   );
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<string>("ALL");
@@ -116,7 +128,7 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
   }, [portal.catalogCourses, search, kindFilter, priceFilter, sortBy]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-10 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       {/* Header */}
       <header className="flex flex-col gap-6 border-b border-black-line pb-8 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl space-y-3">
@@ -167,7 +179,7 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
           <div className="max-w-2xl space-y-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-orange">
               <Target className="h-3.5 w-3.5" />
-              {portal.continueLearning ? "Continue Learning" : "Recommended Next Step"}
+              {hasContinuation ? "Continue Learning" : "Recommended Next Step"}
             </span>
             <h2 className="font-serif text-2xl sm:text-3xl text-cream">{portal.nextAction.label}</h2>
             <p className="text-sm leading-relaxed text-text-muted">{portal.nextAction.reason}</p>
@@ -177,12 +189,18 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,#FFFFFF_0%,#FAF6F0_55%,#F0E6D4_100%)] px-7 py-3 text-xs font-semibold uppercase tracking-wider text-[#0C0B0A] shadow-[0_8px_24px_-8px_rgba(249,115,22,0.45)] hover:-translate-y-0.5 transition-all"
           >
             <PlayCircle className="h-4 w-4" />
-            <span>{portal.continueLearning ? "Resume Player" : "Get Started"}</span>
+            <span>{hasContinuation ? "Continue" : "Get Started"}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </section>
 
+      {hasContinuation && <section className="flex flex-wrap items-center gap-3" aria-label="Recommended next steps">
+        <span className="text-sm text-text-muted">Recommended next steps</span>
+        {portal.workspaceNext?.kind === "path" ? <Link className={secondary} href="/certifications">Explore certifications</Link> : <Link className={secondary} href="/paths">Choose a learning path</Link>}
+        {portal.canReview && <Link className={secondary} href="/lms/reviews">Review submissions</Link>}
+      </section>}
+      {portal.canReview && !hasContinuation && <Link className={secondary} href="/lms/reviews">Review submissions</Link>}
       {/* KPI Tiles */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
@@ -201,9 +219,9 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
           hint="Verifiable completion credentials"
         />
         <StatTile
-          label="Skill Graph"
-          value={`${portal.stats.masteredSkills}/${portal.stats.totalSkills}`}
-          hint={`${portal.stats.practiceAccuracy}% practice accuracy`}
+          label="Learning Time"
+          value={`${Number(portal.learningMinutes.toFixed(1))} min`}
+          hint="Tracked in active workspaces"
         />
       </section>
 
@@ -219,7 +237,7 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
                 : "border border-white/[0.1] bg-white/[0.02] text-text-muted hover:border-cream/30 hover:text-cream"
             }`}
           >
-            My Learning ({portal.enrolledCourses.length})
+            My Learning
           </button>
           <button
             type="button"
@@ -285,7 +303,12 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
                 </button>
               </div>
             </div>
-          ) : portal.enrolledCourses.length === 0 ? (
+          ) : <>
+            <WorkspaceShelf title="My Paths" discovery="/paths" items={portal.myPaths} />
+            <WorkspaceShelf title="My Projects" discovery="/projects" items={portal.myProjects} />
+            <WorkspaceShelf title="My Simulations" discovery="/paths/company-simulation" items={portal.mySimulations} />
+            <section className="space-y-4"><h2 className="font-serif text-2xl text-cream">My Courses</h2>
+            {portal.enrolledCourses.length === 0 ? (
             <div className="rounded-2xl border border-white/[0.08] bg-[#141210] p-10 text-center space-y-4">
               <BookOpen className="mx-auto h-8 w-8 text-orange" />
               <h2 className="font-serif text-2xl text-cream">Your learning shelf is empty</h2>
@@ -307,25 +330,27 @@ export function LmsPortalShell({ initialData }: { initialData: LmsPortalData }) 
               ))}
             </div>
           )}
+            </section>
+          </>}
 
           {/* Earned Certificates */}
-          {portal.certificates.length > 0 && (
+          {earnedCertificates.length > 0 && (
             <section className="space-y-4">
               <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3">
                 <Award className="h-5 w-5 text-emerald-300" />
                 <h2 className="font-serif text-2xl text-cream">Your Certificates</h2>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {portal.certificates.map((cert) => (
+                {earnedCertificates.map((cert) => (
                   <Link
-                    key={cert.id}
-                    href={`/lms/certificates/${cert.code}`}
+                    key={cert.code}
+                    href={lmsLinks.certificate(cert.code)}
                     className="editorial-card glow-tl flex items-center justify-between gap-4 rounded-2xl p-5 hover:border-emerald-500/45 transition-colors"
                   >
                     <div className="min-w-0 space-y-1">
                       <span className="font-mono text-[11px] text-emerald-300">{cert.code}</span>
                       <h3 className="truncate font-heading text-base font-semibold text-cream">
-                        {cert.courseTitle}
+                        {cert.title}
                       </h3>
                       <p className="text-xs text-text-muted">
                         Issued {new Date(cert.issuedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}

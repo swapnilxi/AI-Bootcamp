@@ -1,4 +1,7 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
 
 export default async function LmsLearnRedirectPage({
   params,
@@ -9,5 +12,19 @@ export default async function LmsLearnRedirectPage({
 }) {
   const { id } = await params;
   const { lesson } = await searchParams;
-  redirect(lesson ? `/lms/course/${id}?lesson=${encodeURIComponent(lesson)}` : `/lms/course/${id}`);
+  const course = await prisma.course.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    select: {
+      slug: true,
+      lessons: {
+        where: { approvalStatus: "APPROVED" },
+        orderBy: { order: "asc" },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  });
+  if (!course) notFound();
+  const targetLesson = lesson || course.lessons[0]?.id || "start";
+  redirect(`/lms/courses/${course.slug}/learn/${encodeURIComponent(targetLesson)}`);
 }

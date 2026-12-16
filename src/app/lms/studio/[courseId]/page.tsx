@@ -3,8 +3,8 @@ import Link from "next/link";
 import { getServerSession } from "next-auth/next";
 import { Lock } from "lucide-react";
 import { authOptions } from "@/lib/auth";
-import { LmsCreatorStudio } from "@/features/lms";
-import { getCoursePlayerData } from "@/features/lms/server";
+import { LmsCreatorStudio } from "@/features/lms/components/LmsCreatorStudio";
+import { getCoursePlayerData } from "@/features/lms/server/portal";
 
 export const dynamic = "force-dynamic";
 

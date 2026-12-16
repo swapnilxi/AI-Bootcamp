@@ -68,7 +68,7 @@ export async function GET(req: Request) {
       userEnrollments = new Set(enrollments.map((e) => e.courseId));
 
       const progress = await prisma.lessonProgress.findMany({
-        where: { userId: session.user.id },
+        where: { userId: session.user.id, completedAt: { not: null } },
         select: { lesson: { select: { courseId: true } } },
       });
       progress.forEach((p) =>

@@ -25,11 +25,12 @@ function getNextQuestion(questions: PublicQuestion[], grades: Grade[], adaptive:
   return remaining.sort((a, b) => priority(a.domain) - priority(b.domain))[0];
 }
 
-export function PracticeDrill({ slug, questions, domainLabels, adaptive = false }: {
+export function PracticeDrill({ slug, questions, domainLabels, adaptive = false, workspace }: {
   slug: string;
   questions: PublicQuestion[];
   domainLabels: Record<string, string>;
   adaptive?: boolean;
+  workspace?: boolean;
 }) {
   const [grades, setGrades] = useState<Grade[]>([]);
   const [selected, setSelected] = useState<number>();
@@ -41,7 +42,7 @@ export function PracticeDrill({ slug, questions, domainLabels, adaptive = false 
   if (!question) {
     return (
       <div className="space-y-4">
-        <QuizResults slug={slug} grades={grades} domainLabels={domainLabels} />
+        <QuizResults slug={slug} grades={grades} domainLabels={domainLabels} workspace={workspace} />
         <Button type="button" variant="secondary" size="sm" onClick={() => setGrades([])}>Restart practice</Button>
       </div>
     );

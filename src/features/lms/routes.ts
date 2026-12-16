@@ -22,6 +22,7 @@ export const LMS_ROUTES = {
   discussions: (lessonId: string) => `${lmsBase}/lessons/${lessonId}/discussions`,
   discussionAction: (discussionId: string) => `${lmsBase}/discussions/${discussionId}`,
   quiz: (lessonId: string) => `${lmsBase}/lessons/${lessonId}/quiz`,
+  assignment: (lessonId: string) => `${lmsBase}/lessons/${lessonId}/assignment`,
   resources: (lessonId: string) => `${lmsBase}/lessons/${lessonId}/resources`,
   // Reused from courses feature
   enroll: (courseId: string) => `${coursesBase}/${courseId}/enroll`,

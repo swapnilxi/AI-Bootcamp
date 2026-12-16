@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Loader2 } from "lucide-react";
+import { lmsLinks } from "@/features/lms/links";
 
 const fieldClass =
   "w-full px-4 py-2.5 rounded-xl border border-white/10 focus:border-gold focus:ring-1 focus:ring-gold text-ink text-sm bg-black/60";
 
 /** Instructor/admin tool: adds a brand-new module to a project beyond its fixed 5 build stages. */
-export function AddModuleButton({ projectSlug }: { projectSlug: string }) {
+export function AddModuleButton({ projectSlug, workspace = false, path }: { projectSlug: string; workspace?: boolean; path?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -27,7 +28,7 @@ export function AddModuleButton({ projectSlug }: { projectSlug: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't add that module");
-      router.push(`/projects/${projectSlug}/${data.module.slug}`);
+      router.push(workspace ? lmsLinks.project(projectSlug, data.module.slug, path) : `/projects/${projectSlug}/${data.module.slug}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
