@@ -39,13 +39,13 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
+    <div className="min-h-[calc(100dvh-10rem)] flex items-center justify-center px-4 py-8 sm:py-12">
+      <div className="w-full max-w-md space-y-5 sm:space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex w-12 h-12 rounded-2xl bg-gold/10 border border-gold/30 items-center justify-center text-gold mb-2 shadow-lg shadow-black/40">
             <Sparkles className="w-6 h-6 animate-pulse" />
           </div>
-          <h1 className="font-serif text-3xl font-normal text-cream">
+          <h1 className="font-serif text-2xl sm:text-3xl font-normal text-cream">
             Reset your password
           </h1>
           <p className="text-sm text-text-muted">
@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
           </p>
         </div>
 
-        <div className="p-8 editorial-card glow-tl rounded-2xl border border-line space-y-6">
+        <div className="p-5 sm:p-8 editorial-card glow-tl rounded-2xl border border-line space-y-5 sm:space-y-6">
           {error && (
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-950/60 border border-red-500/30 text-rose-300 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -80,13 +80,18 @@ export default function ForgotPasswordPage() {
               <div className="relative">
                 <input
                   type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="AI@aibootcamp.com"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
+                  placeholder="student@aibootcamp.com"
+                  className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-xl glass-input text-base"
                 />
-                <Mail className="absolute left-3.5 top-3 w-4 h-4 text-text-muted" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
               </div>
             </div>
 

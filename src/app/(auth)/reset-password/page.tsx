@@ -72,7 +72,7 @@ function ResetPasswordForm() {
         </p>
       </div>
 
-      <div className="p-8 rounded-2xl glass-panel border border-white/10 shadow-2xl space-y-6">
+      <div className="p-5 sm:p-8 rounded-2xl glass-panel border border-white/10 shadow-2xl space-y-5 sm:space-y-6">
         {error && (
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-950/60 border border-red-500/30 text-rose-300 text-xs">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -99,9 +99,9 @@ function ResetPasswordForm() {
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 placeholder="Paste reset token here..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
+                className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-xl glass-input text-base"
               />
-              <Key className="absolute left-3.5 top-3 w-4 h-4 text-text-muted" />
+              <Key className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
             </div>
           </div>
 
@@ -116,9 +116,10 @@ function ResetPasswordForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
+                autoComplete="new-password"
+                className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-xl glass-input text-base"
               />
-              <Lock className="absolute left-3.5 top-3 w-4 h-4 text-text-muted" />
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
             </div>
           </div>
 
@@ -133,9 +134,10 @@ function ResetPasswordForm() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
+                autoComplete="new-password"
+                className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-xl glass-input text-base"
               />
-              <Lock className="absolute left-3.5 top-3 w-4 h-4 text-text-muted" />
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
             </div>
           </div>
 
