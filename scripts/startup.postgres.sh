@@ -12,19 +12,20 @@ echo "============================================="
 if [ ! -f ".env" ]; then
   if [ -f ".env.example" ]; then
     echo "Creating .env from .env.example..."
-    cp .env.example .env
+    (umask 077; grep -v "^NEXTAUTH_SECRET=" .env.example > .env)
   else
     echo "Creating default .env..."
     cat << 'EOF' > .env
-DATABASE_URL="postgresql://localhost:5432/ai_bootcamp?schema=public"
+DATABASE_URL=""
 NEXTAUTH_URL="http://localhost:3006"
-NEXTAUTH_SECRET=""
 NEXT_PUBLIC_APP_URL="http://localhost:3006"
 INITIAL_SUPER_ADMIN_EMAIL="superadmin@aibootcamp.dev"
 INITIAL_SUPER_ADMIN_PASSWORD=""
 INITIAL_SUPER_ADMIN_NAME="Celestial SuperAdmin"
 EOF
   fi
+  chmod 600 .env
+  printf '\nNEXTAUTH_SECRET="%s"\n' "$(openssl rand -base64 32)" >> .env
 fi
 
 # Ensure packages are installed

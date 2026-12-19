@@ -23,11 +23,12 @@ import {
 } from "../src/content/curriculum";
 import { COMPANY_SIMULATIONS } from "../src/data/companySimulations";
 
-/** Everyone in the seed shares this password; it is a development fixture. */
-const DEV_PASSWORD = "";
-
 async function seedAccounts() {
-  const password = await bcrypt.hash(DEV_PASSWORD, 10);
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (seedPassword && seedPassword.length < 12) {
+    throw new Error("SEED_PASSWORD must be at least 12 characters.");
+  }
+  const passwordHash = seedPassword ? await bcrypt.hash(seedPassword, 10) : "";
 
   const people = [
     {
@@ -51,7 +52,6 @@ async function seedAccounts() {
       email: "swapnil@aibootcamp.dev",
       name: "Swapnil Gupta",
       role: "SUPER_ADMIN" as const,
-      password: "",
       avatarUrl: "/instructors/swapnil-gupta.svg",
       bio: "Lead Agent Systems Engineer. Specializes in Autonomous AI Agents, Multi-Agent Coordination, and Tool-Calling Workflows.",
       specialties: "Autonomous AI Agents, Multi-Agent Systems, Tool Design, Memory",
@@ -62,7 +62,6 @@ async function seedAccounts() {
       email: "swapnilgupta.xi@gmail.com",
       name: "Swapnil Gupta",
       role: "INSTRUCTOR" as const,
-      password: "",
       bio: "Lead Agent Systems Engineer. Specializes in Autonomous AI Agents, Multi-Agent Coordination, and Tool-Calling Workflows.",
       specialties: "Autonomous AI Agents, Multi-Agent Systems, Tool Design, Production AI",
       aiGreeting: "Bring me your multi-agent architecture or workflow challenges and we'll engineer rock-solid execution loops.",
@@ -72,7 +71,6 @@ async function seedAccounts() {
       email: "instructor@aibootcamp.dev",
       name: "AI Bootcamp Instructor",
       role: "INSTRUCTOR" as const,
-      password: "",
       bio: "Senior AI Instructor & Mentor. Specializes in LLMs, RAG, AI Agents, and Full-Stack AI Engineering.",
       specialties: "LLMs, RAG, AI Agents, Full-Stack AI Engineering",
       aiGreeting: "Ask me anything about LLM pipelines, autonomous agents, or building real-world AI applications.",
@@ -101,7 +99,6 @@ async function seedAccounts() {
       role: "SUPER_ADMIN" as const,
       bio: "Development and testing account with full super-admin access.",
       specialties: "Full-Stack AI Engineering, Architecture, Testing",
-      password: "",
     },
     {
       email: "swapnilgupta.xi@gmail.com",
@@ -109,13 +106,11 @@ async function seedAccounts() {
       role: "SUPER_ADMIN" as const,
       bio: "Platform Super Administrator.",
       specialties: "Autonomous AI Agents, Platform Engineering, Architecture",
-      password: "",
     },
   ];
 
   const users = [];
   for (const p of people) {
-    const accountPassword = "password" in p && p.password ? await bcrypt.hash(p.password, 10) : password;
     const avatarUrl = "avatarUrl" in p ? (p as any).avatarUrl : null;
     const user = await prisma.user.upsert({
       where: { email: p.email },
@@ -124,13 +119,12 @@ async function seedAccounts() {
         role: p.role,
         bio: p.bio,
         specialties: p.specialties,
-        password: accountPassword,
         ...(avatarUrl ? { avatarUrl } : {}),
       },
       create: {
         email: p.email,
         name: p.name,
-        password: accountPassword,
+        password: passwordHash,
         role: p.role,
         bio: p.bio,
         specialties: p.specialties,
@@ -641,6 +635,9 @@ async function seedLearnerProgress(
 }
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Demo seed data is for local development.");
+  }
   console.log("Seeding AI Bootcamp…");
 
   const users = await seedAccounts();
@@ -661,7 +658,7 @@ async function main() {
   await seedMentorship();
   if (learner) await seedLearnerProgress(learner.id, pathIds, skillIds);
 
-  console.log(`\nDone. Sign in with any seeded email and the password: ${DEV_PASSWORD}`);
+  console.log("\nSeeding complete.");
 }
 
 main()

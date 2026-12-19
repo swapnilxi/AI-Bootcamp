@@ -19,7 +19,6 @@ When deploying to Vercel, configure the following environment variables in **Pro
 
 | Variable | Description | Example / Recommended Value |
 |---|---|---|
-| `DATABASE_URL` | Local SQLite fallback (`prisma/dev.db`) | `file:./dev.db` |
 | `TURSO_DATABASE_URL` | Turso libSQL URL (auto-set by Vercel Turso integration) | `libsql://ai-bootcamp-db-...turso.io` |
 | `TURSO_AUTH_TOKEN` | Turso auth token (auto-set by Vercel Turso integration) | Provided by Turso / Vercel Marketplace |
 | `NEXTAUTH_URL` | Canonical URL of your deployment | `https://ai-bootcamp-lms-zeta.vercel.app` |
@@ -35,7 +34,7 @@ When deploying to Vercel, configure the following environment variables in **Pro
 | `INITIAL_SUPER_ADMIN_EMAIL` | *(Optional)* Initial admin email | `superadmin@aibootcamp.dev` |
 | `INITIAL_SUPER_ADMIN_PASSWORD` | *(Optional)* Initial admin pass | Strong production password |
 
-> **SQLite & Turso on Vercel:** When `TURSO_DATABASE_URL` (and `TURSO_AUTH_TOKEN`) are configured via the Vercel Turso Marketplace integration (`ai-bootcamp-db`), `src/lib/prisma.ts` connects to Turso over `@prisma/adapter-libsql` for durable, persistent SQLite reads and writes across all serverless instances. Without `TURSO_DATABASE_URL`, the app falls back to copying `prisma/dev.db` to `/tmp` on Vercel (ephemeral) or using `prisma/dev.db` locally.
+> Vercel uses Turso for persistent SQLite data through `@prisma/adapter-libsql`. Database snapshots stay out of Git and deployment bundles.
 
 ---
 
@@ -52,18 +51,9 @@ The project includes built-in hooks in `package.json` for Vercel's build lifecyc
 
 ## 3. Database Migration / Schema Push
 
-Before deploying the account changes to an existing database, apply `prisma/migrations/20261214000000_authentication_account/migration.sql` once using your SQLite or Turso SQL client. The migration adds two columns and a unique index. The Turso initialization script skips existing databases. A fresh schema created with Prisma already includes these changes.
+For a fresh local database, run `npm run prisma:push`. Local SQLite files stay out of Git.
 
-Before your first deployment, create/refresh the committed SQLite database:
-
-```bash
-DATABASE_URL="file:./dev.db" npx prisma db push
-
-# (Optional) Seed initial services, classes, and admin user
-DATABASE_URL="file:./dev.db" npm run prisma:seed
-
-# Then commit prisma/dev.db
-```
+Inspect the schema changes against the intended database with `./prisma_patch.sh --dry-run`. Run `./deploy.sh` or `./deploy.sh --preview` to apply the changes, build, and deploy.
 
 ---
 
