@@ -35,14 +35,27 @@ function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
     setError(null);
 
     try {
-      const res = await signIn("credentials", { email, password, callbackUrl, redirect: false });
-      if (res?.ok && res.url) {
-        const destination = new URL(res.url, window.location.origin);
-        if (destination.origin === window.location.origin) {
-          router.push(destination.pathname + destination.search + destination.hash);
-          router.refresh();
-          return;
+      const res = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        callbackUrl,
+        redirect: false,
+      });
+      if (res?.ok) {
+        let target = callbackUrl;
+        if (res.url) {
+          try {
+            const destination = new URL(res.url, window.location.origin);
+            if (destination.origin === window.location.origin) {
+              target = destination.pathname + destination.search + destination.hash;
+            }
+          } catch {
+            // Fall back to validated relative callbackUrl
+          }
         }
+        router.push(target);
+        router.refresh();
+        return;
       }
       setError(res?.error?.startsWith("Too many") ? res.error : "Invalid email or password.");
     } catch {
