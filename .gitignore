@@ -55,8 +55,12 @@ Thumbs.db
 *.swp
 *.swo
 
-# Prisma: SQLite db (prisma/dev.db) is committed so it deploys on Vercel
-prisma/*.db-journal
+# Local SQLite data and journal files
+/dev.db
+/prisma/*.db
+/prisma/*.db-journal
+/prisma/*.db-wal
+/prisma/*.db-shm
 .vercel
 .env*
 !.env.example

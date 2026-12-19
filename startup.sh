@@ -71,13 +71,14 @@ echo "────────────────────────�
 if [ ! -f ".env" ]; then
   if [ -f ".env.example" ]; then
     echo "📋  Creating .env from .env.example…"
-    cp .env.example .env
+    (umask 077; grep -v "^NEXTAUTH_SECRET=" .env.example > .env)
   elif [ -f "env.example" ]; then
     echo "📋  Creating .env from env.example…"
     cp env.example .env
   else
     echo "DATABASE_URL=\"file:./dev.db\"" > .env
   fi
+  printf '\nNEXTAUTH_SECRET="%s"\n' "$(openssl rand -base64 32)" >> .env
 fi
 
 export DATABASE_URL="${DATABASE_URL:-file:./dev.db}"
@@ -210,6 +211,8 @@ if [ -n "$EXISTING_PIDS" ]; then
       exit 1
     fi
   fi
+  chmod 600 .env
+  printf '\nNEXTAUTH_SECRET="%s"\n' "$(openssl rand -base64 32)" >> .env
 fi
 
 export NEXT_DIST_DIR="${NEXT_DIST_DIR:-.next-dev}"

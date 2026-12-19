@@ -46,7 +46,7 @@ _Items struck through were fixed on 2026-10-05 alongside the features refactor._
 
 33. **[OPEN]** **Role forgery**: remove `session.user.role` handling from the `trigger === "update"` branch in `src/lib/auth.ts` (any user can self-promote to SUPER_ADMIN) — still present at `src/lib/auth.ts:97-99`, confirmed unfixed
 34. ✅ **[DONE]** ~~Booking tokens: removed the hardcoded fallback secret~~ — `features/booking/server/access.ts` now uses `BOOKING_TOKEN_SECRET`, or a domain-separated HMAC of `NEXTAUTH_SECRET`, and throws if neither is set
-35. **[OPEN]** Remove the same hardcoded fallback secret from `src/lib/auth.ts` and throw if `NEXTAUTH_SECRET` is unset *(left alone: changing it invalidates live sessions — do it with a deploy window)* — still `secret: process.env.NEXTAUTH_SECRET || ""` at `src/lib/auth.ts:114`
+35. **[OPEN]** Remove the same hardcoded fallback secret from `src/lib/auth.ts` and throw if `NEXTAUTH_SECRET` is unset *(left alone: changing it invalidates live sessions — do it with a deploy window)*
 36. **[OPEN]** Login: validate `callbackUrl` (same-origin paths only) – open redirect in `src/app/(auth)/login/page.tsx` — confirmed: `callbackUrl` from `searchParams` is passed straight to `router.push()` with no same-origin check
 37. **[OPEN]** Login: hide demo credentials (incl. admin password) in production — still rendered unconditionally, no `NODE_ENV` gate
 38. ✅ **[DONE]** ~~`/api/classes/[id]/unlock`~~ — now requires a session, runs the full entitlement check, never returns `content` to anonymous callers, no longer leaks materials for non-protected classes, and rate-limits per account+IP

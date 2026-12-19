@@ -6,3 +6,6 @@ node_modules
 .env
 .env.*
 !.env.example
+/dev.db
+/prisma/*.db
+/prisma/*.db-*
