@@ -55,12 +55,14 @@ import { ViewerSkeleton } from "./LmsLoading";
 import { LmsRequestError, requestLms } from "../request";
 import { withLessonCompletion } from "../progress";
 
-const LessonViewer = dynamic(() => import("./LessonViewer").then((module) => module.LessonViewer), { loading: ViewerSkeleton });
-const LessonAiPanel = dynamic(() => import("./LessonAiPanel").then((module) => module.LessonAiPanel), { loading: ViewerSkeleton });
-const LmsLessonNotes = dynamic(() => import("./LmsLessonNotes").then((module) => module.LmsLessonNotes), { loading: ViewerSkeleton });
-const LmsLessonDiscussions = dynamic(() => import("./LmsLessonDiscussions").then((module) => module.LmsLessonDiscussions), { loading: ViewerSkeleton });
-const LmsLessonQuiz = dynamic(() => import("./LmsLessonQuiz").then((module) => module.LmsLessonQuiz), { loading: ViewerSkeleton });
-const LmsCourseReviews = dynamic(() => import("./LmsCourseReviews").then((module) => module.LmsCourseReviews), { loading: ViewerSkeleton });
+const renderViewerLoading = () => <ViewerSkeleton />;
+
+const LessonViewer = dynamic(() => import("./LessonViewer").then((module) => module.LessonViewer), { loading: renderViewerLoading });
+const LessonAiPanel = dynamic(() => import("./LessonAiPanel").then((module) => module.LessonAiPanel), { loading: renderViewerLoading });
+const LmsLessonNotes = dynamic(() => import("./LmsLessonNotes").then((module) => module.LmsLessonNotes), { loading: renderViewerLoading });
+const LmsLessonDiscussions = dynamic(() => import("./LmsLessonDiscussions").then((module) => module.LmsLessonDiscussions), { loading: renderViewerLoading });
+const LmsLessonQuiz = dynamic(() => import("./LmsLessonQuiz").then((module) => module.LmsLessonQuiz), { loading: renderViewerLoading });
+const LmsCourseReviews = dynamic(() => import("./LmsCourseReviews").then((module) => module.LmsCourseReviews), { loading: renderViewerLoading });
 
 type WorkspaceTab = "overview" | "resources" | "assignment" | "qa" | "notes" | "quiz" | "ai" | "community";
 
